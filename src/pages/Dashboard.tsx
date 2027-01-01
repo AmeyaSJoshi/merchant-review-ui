@@ -148,7 +148,7 @@ export function Dashboard() {
             {errors.url ??
               (demo
                 ? 'Demo mode plays back a recorded investigation of this fictional shop.'
-                : 'Use public pages you are allowed to investigate. A product page gives the best price comparison.')}
+                : 'Copy the full address from your browser, ideally a product page on the merchant’s own shop. Marketplaces such as Amazon and Etsy are not visited.')}
           </p>
 
           {demo && (

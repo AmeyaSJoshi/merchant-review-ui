@@ -5,6 +5,7 @@ import { matchEntries, reportEntries } from '../src/lib/find'
 import { changeUrl, EMPTY } from '../src/lib/form'
 import { headline } from '../src/lib/headline'
 import { markQuotes } from '../src/lib/mark'
+import { nextStep } from '../src/lib/next'
 
 const load = (name: string): Run => JSON.parse(readFileSync(`public/demo-data/${name}/run.json`, 'utf8'))
 const completed = load('completed')
@@ -60,4 +61,20 @@ describe('editing an earlier run', () => {
 it('explains a refused site in words', () => {
   const run = { ...completed, progress: { website: { state: 'unavailable', detail: 'storefront: platform-restricted' } }, result: { ...completed.result, website: { ...completed.result!.website, findings: [] } } } as Run
   expect(headline(run, 'website')).toEqual({ value: 'Unknown', note: 'Storefront: this site is on the investigation server’s do-not-visit list' })
+})
+
+describe('nextStep', () => {
+  const stopped = (detail: string, url: string) =>
+    ({ ...completed, request: { ...completed.request, public_entry: url }, progress: { website: { state: 'unavailable', detail } } }) as Run
+  it('offers www once, and keeps the page', () => {
+    const next = nextStep(stopped('storefront: robots-unavailable', 'https://shop.com/mug?size=2'))
+    expect(next?.retry?.request.public_entry).toBe('https://www.shop.com/mug?size=2')
+    expect(nextStep(stopped('storefront: robots-unavailable', 'https://www.shop.com/'))?.retry).toBeUndefined()
+  })
+  it('never suggests a way round a refusal', () => {
+    for (const code of ['platform-restricted', 'robots-disallowed', 'terms-restricted']) {
+      expect(nextStep(stopped(`storefront: ${code}`, 'https://shop.com/'))?.retry).toBeUndefined()
+    }
+  })
+  it('stays quiet when the site was read', () => expect(nextStep(completed)).toBeNull())
 })

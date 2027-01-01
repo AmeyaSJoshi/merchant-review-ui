@@ -13,6 +13,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Notice, Tag } from '@/components/ui/misc'
 import { formatDateTime, formatDuration } from '@/lib/format'
 import { explainGap, explainRunError, specialistLabel, STATUS_LABEL } from '@/lib/labels'
+import { nextStep } from '@/lib/next'
 import { cn } from '@/lib/utils'
 import { ReportProvider } from '@/report/context'
 import { EvidenceTab } from '@/report/EvidenceTab'
@@ -264,6 +265,7 @@ function ReportView({ run, tab }: { run: Run; tab?: string }) {
   }, [hash, tab, locationKey])
   if (!active) return <Navigate to={{ pathname: `${base}/summary`, search }} replace />
   const View = active.view
+  const next = mode === 'live' ? nextStep(run) : null
   const unfinished = Object.entries(run.progress).filter(([, p]) => !['completed', 'not-applicable'].includes(p.state ?? ''))
   return (
     <ReportProvider run={run}>
@@ -309,6 +311,14 @@ function ReportView({ run, tab }: { run: Run; tab?: string }) {
                 <strong className="font-semibold text-ink">{explainGap(run.progress.website.detail)}. </strong>
               )}
               Treat those parts as unknown, not as clear.
+              {next && <p className="mt-2">{next.advice}</p>}
+              {next?.retry && (
+                <Button asChild size="sm" className="mt-3">
+                  <Link to="/live" state={{ request: next.retry.request }}>
+                    Try {next.retry.host}
+                  </Link>
+                </Button>
+              )}
             </Notice>
           </div>
         )}
