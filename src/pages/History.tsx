@@ -26,9 +26,9 @@ export function History() {
     [setParams],
   )
   return (
-    <div className="max-w-5xl">
-      <h1 className="text-xl">Investigation history</h1>
-      <p className="mt-1 mb-5 text-ink-2">Newest first. Dates are in UTC.</p>
+    <div className="wrap max-w-5xl pt-10">
+      <h1 className="text-2xl">Investigation history</h1>
+      <p className="mt-2 mb-6 text-ink-2">Newest first. Dates are in UTC.</p>
       <HistoryList filters={filters} onChange={onChange} pageSize={20} dates />
     </div>
   )

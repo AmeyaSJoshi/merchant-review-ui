@@ -17,7 +17,7 @@ export function Pricing() {
   if (!report) return <Unavailable name="pricing" />
   const incomplete = run.progress.pricing?.state !== 'completed'
   return (
-    <div className="grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-9">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-12">
       {(incomplete || report.gaps.length > 0) && (
         <Notice tone="amber" title="The price check is incomplete">
           <ul>
@@ -30,7 +30,7 @@ export function Pricing() {
       {report.products.length === 0 && (
         <Empty title="No product was compared">No item price was verified on the merchant’s site, so there is nothing to compare.</Empty>
       )}
-      {report.products.map((product, i) => <Product key={i} product={product} />)}
+      {report.products.map((product, i) => <Product key={i} product={product} id={`product-${i}`} />)}
       <Section title="Pages checked">
         <VisitTable visits={report.visits} specialist="pricing" />
         {(report.pending_urls?.length ?? 0) > 0 && (
@@ -45,7 +45,7 @@ const DETAILS = ['brand', 'model', 'condition', 'color', 'size', 'capacity', 'pa
 const details = (listing: Listing) =>
   DETAILS.map((key) => [key, listing.product?.[key]] as const).filter(([, v]) => v)
 
-function Product({ product }: { product: ProductComparison }) {
+function Product({ product, id }: { product: ProductComparison; id: string }) {
   const { merchant, metrics } = product
   const groups = groupCandidates(product.candidates)
   const delta = formatDelta(metrics.deviation_percent)
@@ -53,7 +53,7 @@ function Product({ product }: { product: ProductComparison }) {
   const unverifiedMerchant = verification(merchant) !== 'page' && verification(merchant) !== 'feed'
 
   return (
-    <Section title={merchant.product?.name || 'Unidentified product'}>
+    <Section id={id} title={merchant.product?.name || 'Unidentified product'}>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
         <div className="-mt-2 flex flex-wrap gap-x-4 gap-y-1 text-ink-2">
           {details(merchant).map(([key, value]) => (
@@ -61,7 +61,7 @@ function Product({ product }: { product: ProductComparison }) {
           ))}
         </div>
 
-        <dl className="grid gap-px overflow-hidden rounded-lg border bg-line sm:grid-cols-3">
+        <dl className="grid divide-line overflow-hidden rounded-lg border max-sm:divide-y sm:grid-cols-3 sm:divide-x">
           <Figure label="Merchant price" value={price} missing="No verified price">
             {unverifiedMerchant && price ? VERIFICATION_LABEL[verification(merchant)] : merchant.available === false ? 'Out of stock when captured' : merchant.available == null ? 'Availability unknown' : 'In stock when captured'}
           </Figure>
@@ -119,10 +119,10 @@ function Product({ product }: { product: ProductComparison }) {
 
 function Figure({ label, value, missing, children }: { label: string; value: string | null; missing: string; children?: ReactNode }) {
   return (
-    <div className="bg-white px-4 py-3.5">
+    <div className="bg-white px-5 py-4">
       <dt className="text-ink-2">{label}</dt>
       <dd>
-        <span className={value ? 'tabular block text-xl font-semibold' : 'block py-0.5 text-lg text-ink-2'}>{value ?? missing}</span>
+        <span className={value ? 'tabular my-1 block font-display text-2xl font-semibold' : 'my-1 block py-1 font-display text-xl text-ink-2'}>{value ?? missing}</span>
         <span className="text-xs text-ink-2">{children}</span>
       </dd>
     </div>

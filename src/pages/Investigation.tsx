@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { RotateCcw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ReceiptText, RotateCcw } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { describeError, isPending } from '@/api/client'
 import { useApi } from '@/api/context'
 import { useCancelRun, useRun } from '@/api/queries'
 import type { ProgressState, Run } from '@/api/types'
-import { Status, StatusIcon } from '@/components/Status'
+import { Inspector, inspectorFor } from '@/components/Inspector'
+import { Status } from '@/components/Status'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Notice, Tag } from '@/components/ui/misc'
@@ -16,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { ReportProvider } from '@/report/context'
 import { EvidenceTab } from '@/report/EvidenceTab'
 import { EvidenceViewer, SourceLink } from '@/report/EvidenceViewer'
+import { FindInReport } from '@/report/FindInReport'
 import { Overview } from '@/report/Overview'
 import { Pricing } from '@/report/Pricing'
 import { Record } from '@/report/Record'
@@ -49,12 +51,12 @@ export function Investigation() {
 
   if (!run) {
     if (!query.error) {
-      return <p role="status" className="text-ink-2">Loading investigation</p>
+      return <p role="status" className="wrap pt-10 text-ink-2">Loading investigation</p>
     }
     const { title, body } = describeError(query.error)
     return (
-      <div className="max-w-2xl">
-        <h1 className="mb-4 text-xl">Investigation</h1>
+      <div className="wrap pt-10">
+        <h1 className="mb-4 text-2xl">Investigation</h1>
         <Notice tone="red" role="alert" title={title} action={<Button size="sm" onClick={() => query.refetch()}>Try again</Button>}>
           {body}
         </Notice>
@@ -81,15 +83,15 @@ function Header({ run }: { run: Run }) {
   const { mode } = useApi()
   const address = run.request.public_entry ?? run.request.storefront_url
   return (
-    <header className="mb-5">
+    <header className="wrap pt-8 pb-5 sm:pt-10">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-2xl break-words">{run.request.merchant_name}</h1>
+            <h1 className="text-2xl break-words sm:text-[2.5rem]">{run.request.merchant_name}</h1>
             <Status state={run.status} />
             {mode === 'live' && run.request.mode === 'replay' && <Tag tone="mark">Synthetic test</Tag>}
           </div>
-          <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-ink-2">
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-ink-2">
             <SourceLink url={address}>{address.replace(/^https:\/\//, '').replace(/\/$/, '')}</SourceLink>
             <span>Started {formatDateTime(run.created_at)}</span>
           </p>
@@ -131,7 +133,7 @@ function ProgressView({ run, error }: { run: Run; error: unknown }) {
   const problem = error ? describeError(error) : null
 
   return (
-    <div className="max-w-2xl">
+    <div className="wrap">
       {problem && (
         <div className="mb-4">
           <Notice tone="amber" role="alert" title="Lost contact with the investigation">
@@ -139,26 +141,32 @@ function ProgressView({ run, error }: { run: Run; error: unknown }) {
           </Notice>
         </div>
       )}
-      <section aria-label="Investigation progress" className="rounded-lg border">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
+      <section aria-label="Investigation progress" className="overflow-hidden rounded-lg border border-line-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
           <div>
-            <h2 className="text-lg">{run.status === 'queued' ? 'Waiting to start' : 'Investigation in progress'}</h2>
+            <h2 className="text-xl">{run.status === 'queued' ? 'Waiting to start' : 'Investigation in progress'}</h2>
             <p className="tabular text-ink-2">{formatDuration(elapsed)} so far. The server allows about three and a half minutes.</p>
           </div>
           <Button variant="danger" onClick={() => setConfirm(true)} disabled={cancel.isPending}>
             {cancel.isPending ? 'Cancelling' : 'Cancel investigation'}
           </Button>
         </div>
-        <ol aria-live="polite" className="divide-y divide-line">
-          {Object.entries(run.progress).map(([key, progress]) => (
-            <Step key={key} title={specialistLabel(key)} state={progress.state ?? 'queued'} detail={progress.detail ? explainGap(progress.detail) : HINT[key]} />
-          ))}
-          <Step
-            title="Final report"
-            state={combining ? 'running' : 'queued'}
-            label={combining ? 'Running' : 'Waiting'}
-            detail={combining ? 'Combining what the specialists found' : 'Starts when the specialists are done'}
-          />
+        <ol aria-live="polite">
+          <li>
+            <ul className="grid divide-line max-md:divide-y md:auto-cols-fr md:grid-flow-col md:divide-x">
+              {Object.entries(run.progress).map(([key, p]) => (
+                <Specialist key={key} id={key} state={p.state ?? 'queued'} detail={p.detail ? explainGap(p.detail) : HINT[key]} />
+              ))}
+            </ul>
+          </li>
+          <li className="flex items-center gap-4 border-t px-4 py-4 sm:px-6">
+            <ReceiptText aria-hidden className={cn('size-6 shrink-0', combining ? 'text-ink' : 'text-ink-3')} />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Final report</span>
+              <span className="text-ink-2">{combining ? 'Combining what the specialists found' : 'Starts when the specialists are done'}</span>
+            </span>
+            {combining ? <Status state="running" /> : <span className="font-medium text-ink-3">Waiting</span>}
+          </li>
         </ol>
       </section>
       <div className="mt-4 grid gap-3">
@@ -199,15 +207,15 @@ const HINT: Record<string, string> = {
   images: 'Review screenshots supplied by an operator',
 }
 
-function Step({ title, state, label, detail }: { title: string; state: ProgressState; label?: string; detail?: string }) {
+function Specialist({ id, state, detail }: { id: string; state: ProgressState; detail?: string }) {
   return (
-    <li className="flex items-start gap-3 px-4 py-3 sm:px-5">
-      <StatusIcon state={state} className="mt-0.5 size-5" />
+    <li className="flex items-center gap-4 bg-white px-4 py-4 sm:px-6 md:flex-col md:items-start md:py-6">
+      <Inspector kind={inspectorFor(id)} state={state} className="size-14 md:size-18" />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">{title}</p>
-        {detail && <p className="break-words text-ink-2">{detail}</p>}
+        <p className="text-base font-semibold">{specialistLabel(id)}</p>
+        {detail && <p className="mb-2 break-words text-ink-2">{detail}</p>}
+        <Status state={state} />
       </div>
-      <span className={cn('font-medium', state === 'queued' ? 'text-ink-3' : 'text-ink')}>{label ?? STATUS_LABEL[state]}</span>
     </li>
   )
 }
@@ -215,18 +223,18 @@ function Step({ title, state, label, detail }: { title: string; state: ProgressS
 function Stopped({ run }: { run: Run }) {
   const cancelled = run.status === 'cancelled'
   return (
-    <div className="grid max-w-2xl gap-5">
+    <div className="wrap grid gap-8">
       <Notice tone={cancelled ? 'neutral' : 'red'} title={cancelled ? 'This investigation was cancelled' : 'This investigation failed'}>
         <p>{cancelled ? 'It was stopped before a report was produced.' : explainRunError(run.error)}</p>
         <p className="mt-1">There are no findings to show. That says nothing about the merchant either way.</p>
       </Notice>
       <section aria-label="Specialist outcomes">
-        <h2 className="mb-2 text-lg">How far it got</h2>
-        <ol className="divide-y divide-line rounded-lg border">
+        <h2 className="mb-4 text-lg">How far it got</h2>
+        <ul className="grid divide-line overflow-hidden rounded-lg border max-md:divide-y md:auto-cols-fr md:grid-flow-col md:divide-x">
           {Object.entries(run.progress).map(([key, p]) => (
-            <Step key={key} title={specialistLabel(key)} state={p.state ?? 'queued'} detail={p.detail ? explainGap(p.detail) : undefined} />
+            <Specialist key={key} id={key} state={p.state ?? 'queued'} detail={p.detail ? explainGap(p.detail) : undefined} />
           ))}
-        </ol>
+        </ul>
       </section>
     </div>
   )
@@ -234,50 +242,75 @@ function Stopped({ run }: { run: Run }) {
 
 function ReportView({ run, tab }: { run: Run; tab?: string }) {
   const { mode } = useApi()
-  const { search } = useLocation()
+  const { search, hash, key: locationKey } = useLocation()
   const base = `/${mode}/investigations/${run.run_id}`
   const active = TABS.find((t) => t.id === tab)
+  const tabs = useRef<HTMLElement>(null)
+  // On a phone the tab row scrolls, so keep the open tab in sight.
+  useEffect(() => {
+    const row = tabs.current
+    const link = row?.querySelector<HTMLElement>('[aria-current]')
+    if (row && link) row.scrollLeft = link.offsetLeft - row.offsetLeft - 48
+  }, [tab])
+  useEffect(() => {
+    if (!hash) return
+    const target = document.getElementById(hash.slice(1))
+    if (!target) return
+    target.closest('details')?.setAttribute('open', '')
+    target.scrollIntoView({ block: 'start' })
+    target.classList.remove('landed')
+    void target.offsetWidth // restarts the animation when the same place is opened twice
+    target.classList.add('landed')
+  }, [hash, tab, locationKey])
   if (!active) return <Navigate to={{ pathname: `${base}/summary`, search }} replace />
   const View = active.view
   const unfinished = Object.entries(run.progress).filter(([, p]) => !['completed', 'not-applicable'].includes(p.state ?? ''))
   return (
     <ReportProvider run={run}>
-      {run.status === 'partial' && active.id === 'summary' && (
-        <div className="mb-5 max-w-5xl">
-          <Notice tone="amber" title="This report is partial">
-            {unfinished.length > 0 && (
-              <>
-                Incomplete:{' '}
-                {unfinished.map(([key, p]) => `${specialistLabel(key)} (${STATUS_LABEL[p.state ?? 'queued'].toLowerCase()})`).join(', ')}.{' '}
-              </>
-            )}
-            Treat those parts as unknown, not as clear.
-          </Notice>
+      <div className="sticky top-0 z-20 border-b bg-white">
+        <div className="wrap flex items-center gap-4">
+          <nav ref={tabs} aria-label="Report sections" className="-mb-px flex min-w-0 flex-1 gap-1 overflow-x-auto sm:-ml-3">
+            {TABS.map((t) => {
+              const state = run.progress[t.id]?.state
+              const flag = state && !['completed', 'not-applicable'].includes(state)
+              const current = t.id === active.id
+              return (
+                <Link
+                  key={t.id}
+                  to={`${base}/${t.id}`}
+                  aria-current={current ? 'page' : undefined}
+                  className={cn(
+                    'flex h-14 items-center gap-2 border-b-3 border-transparent px-3 font-medium whitespace-nowrap text-ink-2 hover:text-ink focus-visible:-outline-offset-4',
+                    current && 'border-ink font-semibold text-ink',
+                  )}
+                >
+                  {state && <Inspector kind={inspectorFor(t.id)} state={state} className="size-6" />}
+                  {t.label}
+                  {flag && <span className="text-xs text-amber">{STATUS_LABEL[state]}</span>}
+                  {t.id === 'evidence' && <span className="tabular text-xs text-ink-3">{Object.keys(run.result!.evidence).length}</span>}
+                </Link>
+              )
+            })}
+          </nav>
+          <FindInReport />
         </div>
-      )}
-      <div className="sticky top-0 z-20 -mx-4 mb-6 border-b bg-white px-4 sm:-mx-8 sm:px-8">
-        <nav aria-label="Report sections" className="-mb-px flex gap-5 overflow-x-auto">
-          {TABS.map((t) => {
-            const state = run.progress[t.id]?.state
-            const flag = state && !['completed', 'not-applicable'].includes(state)
-            return (
-              <Link
-                key={t.id}
-                to={`${base}/${t.id}`}
-                aria-current={t.id === active.id ? 'page' : undefined}
-                className={cn(
-                  'flex items-center gap-1.5 border-b-2 border-transparent py-2.5 font-medium whitespace-nowrap text-ink-2 hover:text-ink focus-visible:-outline-offset-2',
-                  t.id === active.id && 'border-accent font-semibold text-ink',
-                )}
-              >
-                {t.label}
-                {flag && <span role="img" aria-label="incomplete" title="Incomplete" className="size-1.5 rounded-full bg-amber" />}
-              </Link>
-            )
-          })}
-        </nav>
       </div>
-      <View />
+      <div className="wrap pt-8">
+        {run.status === 'partial' && active.id === 'summary' && (
+          <div className="mb-8">
+            <Notice tone="amber" title="This report is partial">
+              {unfinished.length > 0 && (
+                <>
+                  Incomplete:{' '}
+                  {unfinished.map(([key, p]) => `${specialistLabel(key)} (${STATUS_LABEL[p.state ?? 'queued'].toLowerCase()})`).join(', ')}.{' '}
+                </>
+              )}
+              Treat those parts as unknown, not as clear.
+            </Notice>
+          </div>
+        )}
+        <View />
+      </div>
       <EvidenceViewer />
     </ReportProvider>
   )

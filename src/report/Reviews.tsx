@@ -1,11 +1,13 @@
 import { ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router'
 import type { ReviewRecord, ReviewReport, Specialist } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { Empty, Notice, Section, Tag } from '@/components/ui/misc'
 import { formatDate, hostOf, plural } from '@/lib/format'
 import { categoryLabel, explainGap, humanize, kindLabel, NOT_COMPLAINTS, outcomeLabel, RESOLUTION_LABEL, reviewGroup, type ReviewGroup } from '@/lib/labels'
 import { cn } from '@/lib/utils'
+import { Marked } from './Marked'
 import { useReport } from './context'
 import { EvidenceRef, EvidenceThumb } from './EvidenceRef'
 import { SourceLink } from './EvidenceViewer'
@@ -25,7 +27,7 @@ export function Reviews() {
   const main = result.reviews
   if (!main && !result.seller_reviews && !result.approved_images) return <Unavailable name="reviews" />
   return (
-    <div className="grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-10">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-12">
       {main ? (
         <Report report={main} specialist="reviews" state={run.progress.reviews?.state} />
       ) : (
@@ -49,6 +51,9 @@ export function Reviews() {
 
 function Report({ report, specialist, state, nested }: { report: ReviewReport; specialist: Specialist; state?: string; nested?: boolean }) {
   const [category, setCategory] = useState<string | null>(null)
+  // A link to one account must not land on a filtered list.
+  const { hash } = useLocation()
+  useEffect(() => { if (hash.startsWith('#account-')) setCategory(null) }, [hash])
   const records: Indexed[] = report.records.map((record, index) => ({ record, index }))
   const included = records.filter(({ record }) => (record.status ?? 'included') === 'included')
   const general = included.filter(({ record }) => record.sample !== 'targeted')
@@ -63,7 +68,7 @@ function Report({ report, specialist, state, nested }: { report: ReviewReport; s
   const Sub = nested ? 'h3' : 'h2'
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10">
       {nothing ? (
         <Notice tone="amber" title="Customer experience is unknown">
           No written customer accounts were verified. This is missing information, not an absence of complaints.
@@ -73,14 +78,14 @@ function Report({ report, specialist, state, nested }: { report: ReviewReport; s
         </Notice>
       ) : (
         <>
-          <dl className="grid gap-px overflow-hidden rounded-lg border bg-line sm:grid-cols-3">
+          <dl className="grid divide-line overflow-hidden rounded-lg border max-sm:divide-y sm:grid-cols-3 sm:divide-x">
             <Count label="Written accounts read" value={written_count} note={report.summary.date_range.length ? dateRange(report.summary.date_range) : 'Undated'} />
             <Count
               label="Accounts with a complaint"
               value={complaint_count}
               note={complaint_count === 0 ? 'None found in this small sample. Others may exist.' : 'Unverified customer statements'}
             />
-            <div className="bg-white px-4 py-3.5">
+            <div className="bg-white px-5 py-4">
               <dt className="text-ink-2">What customers say happened</dt>
               <dd className="mt-1 grid gap-0.5">
                 {incidents.length ? (
@@ -94,7 +99,7 @@ function Report({ report, specialist, state, nested }: { report: ReviewReport; s
               </dd>
             </div>
           </dl>
-          <p className="-mt-5 text-xs text-ink-3">
+          <p className="-mt-7 text-xs text-ink-3">
             A small sample of public accounts. It says nothing about how common these experiences are.
             {state && state !== 'completed' && ' The review check did not finish.'}
           </p>
@@ -175,10 +180,10 @@ const dateRange = (range: string[]) => {
 
 function Count({ label, value, note }: { label: string; value: number | null; note: string }) {
   return (
-    <div className="bg-white px-4 py-3.5">
+    <div className="bg-white px-5 py-4">
       <dt className="text-ink-2">{label}</dt>
       <dd>
-        <span className={value === null ? 'block py-0.5 text-lg text-ink-2' : 'tabular block text-xl font-semibold'}>{value ?? 'Not established'}</span>
+        <span className={value === null ? 'my-1 block py-1 font-display text-xl text-ink-2' : 'tabular my-1 block font-display text-2xl font-semibold'}>{value ?? 'Not established'}</span>
         <span className="text-xs text-ink-2">{value === null ? 'Unknown, not zero' : note}</span>
       </dd>
     </div>
@@ -249,12 +254,15 @@ function List({ items, specialist, report }: { items: Indexed[]; specialist: Spe
 }
 
 function Account({ record, index, specialist, report }: Indexed & { specialist: Specialist; report: ReviewReport }) {
+  const id = `account-${specialist}-${index}`
+  const { hash, key } = useLocation()
   const [open, setOpen] = useState(false)
+  useEffect(() => { if (hash === `#${id}`) setOpen(true) }, [hash, key, id])
   const proof = report.evidence[record.evidence_id]
   const categories = [...new Set((record.findings ?? []).map((f) => f.category))]
   const excluded = EXCLUDED[record.status ?? '']
   return (
-    <li>
+    <li id={id} className="scroll-mt-20">
       <button
         type="button"
         aria-expanded={open}
@@ -263,7 +271,7 @@ function Account({ record, index, specialist, report }: Indexed & { specialist: 
       >
         <ChevronDown aria-hidden className={cn('mt-0.5 size-4 shrink-0 text-ink-3 transition-transform', !open && '-rotate-90')} />
         <span className="min-w-0 flex-1">
-          <span className={cn('block break-words whitespace-pre-line', !open && 'line-clamp-2')}>{record.body}</span>
+          <span className={cn('block break-words whitespace-pre-line', !open && 'line-clamp-2')}><Marked text={record.body} quotes={(record.findings ?? []).map((f) => f.quote)} /></span>
           <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-3">
             <span>{record.posted ? formatDate(record.posted) : (record.date_label ?? 'Undated')}</span>
             {record.rating != null && <span>Rated {record.rating} out of 5</span>}

@@ -7,7 +7,7 @@ import type { HistoryFilters, RunStatus } from '@/api/types'
 import { STATUS_LABEL } from '@/lib/labels'
 import { HistoryTable, TableSkeleton } from './HistoryTable'
 import { Button } from './ui/button'
-import { Input, Select } from './ui/field'
+import { Input } from './ui/field'
 import { Empty, Notice } from './ui/misc'
 
 const STATUSES: RunStatus[] = ['completed', 'partial', 'running', 'queued', 'failed', 'cancelled']
@@ -55,29 +55,18 @@ export function HistoryList({
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-end gap-2">
-        <div className="relative min-w-52 flex-1 sm:max-w-72">
-          <Search aria-hidden className="absolute top-2.5 left-2.5 size-4 text-ink-3" />
+        <div className="relative min-w-52 flex-1 sm:max-w-96">
+          <Search aria-hidden className="absolute top-3 left-3 size-4 text-ink-3" />
           <Input
             type="search"
             aria-label="Search by merchant name"
             placeholder="Search by merchant name"
-            className="pl-8.5"
+            className="pl-9.5"
             value={term}
             maxLength={500}
             onChange={(e) => setTerm(e.target.value)}
           />
         </div>
-        <Select
-          aria-label="Filter by status"
-          className="w-36"
-          value={filters.status ?? ''}
-          onChange={(e) => onChange({ ...filters, status: (e.target.value || undefined) as RunStatus | undefined })}
-        >
-          <option value="">Any status</option>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>{STATUS_LABEL[s]}</option>
-          ))}
-        </Select>
         {dates && (
           <>
             {(['since', 'until'] as const).map((key) => (
@@ -98,6 +87,21 @@ export function HistoryList({
             Clear filters
           </Button>
         )}
+      </div>
+
+      <div role="group" aria-label="Filter by status" className="mb-4 flex gap-1.5 overflow-x-auto p-0.5">
+        {[undefined, ...STATUSES].map((s) => (
+          <Button
+            key={s ?? 'any'}
+            size="sm"
+            aria-pressed={filters.status === s}
+            variant={filters.status === s ? 'primary' : 'secondary'}
+            className="rounded-full"
+            onClick={() => onChange({ ...filters, status: s })}
+          >
+            {s ? STATUS_LABEL[s] : 'Any status'}
+          </Button>
+        ))}
       </div>
 
       {query.error ? (

@@ -1,12 +1,13 @@
 import { useMutation } from '@tanstack/react-query'
 import { ChevronDown, LoaderCircle } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { ApiError, describeError } from '@/api/client'
 import { useApi } from '@/api/context'
 import { DEMO_URL, SCENARIOS, type Scenario } from '@/api/demo'
 import type { BusinessType, HistoryFilters, RunRequest, UrlInput } from '@/api/types'
 import { HistoryList } from '@/components/HistoryList'
+import { Inspector } from '@/components/Inspector'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select, Textarea } from '@/components/ui/field'
 import { Notice } from '@/components/ui/misc'
@@ -52,6 +53,19 @@ export function Dashboard() {
   const [filters, setFilters] = useState<HistoryFilters>({})
   // Retrying the same details reuses the key, so the server never starts a duplicate.
   const attempt = useRef({ body: '', key: '' })
+
+  // The specialists watch the pointer. Decoration only, and still without it.
+  const crew = useRef<HTMLDivElement>(null)
+  const look = (event: PointerEvent) => {
+    const box = crew.current?.getBoundingClientRect()
+    if (!box || event.pointerType !== 'mouse') return
+    const x = event.clientX - (box.left + box.width / 2)
+    const y = event.clientY - (box.top + box.height / 2)
+    const far = Math.hypot(x, y) || 1
+    const reach = Math.min(3, far / 30)
+    crew.current!.style.setProperty('--look-x', `${(x / far) * reach}px`)
+    crew.current!.style.setProperty('--look-y', `${(y / far) * reach}px`)
+  }
 
   const start = useMutation({
     mutationFn: (input: UrlInput) => {
@@ -108,15 +122,26 @@ export function Dashboard() {
   const wrongMode = start.error instanceof ApiError && start.error.code === 'demo_url_only'
 
   return (
-    <div className="max-w-5xl">
-      <h1 className="text-2xl">Investigate a merchant</h1>
-      <p className="mt-1 max-w-prose text-ink-2">
-        Checks the website, compares product prices and reads customer reviews, then links every finding to a
-        screenshot.
-      </p>
+    <div>
+      <div className="bg-canvas pb-10 sm:pb-14" onPointerMove={look}>
+        <div className="wrap max-w-5xl pt-10 sm:pt-14">
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-6">
+            <div className="pb-2 sm:pb-8">
+              <h1 className="text-2xl sm:text-3xl">Paste a shop, get the receipts</h1>
+              <p className="mt-3 max-w-[52ch] text-base text-ink-2">
+                Three specialists check the website, compare prices and read customer reviews. Findings link to the
+                screenshots behind them.
+              </p>
+            </div>
+            <div ref={crew} className="-mb-1.5 flex gap-2 pr-4 sm:pr-8">
+              {(['website', 'pricing', 'reviews'] as const).map((kind) => (
+                <Inspector key={kind} kind={kind} state={start.isPending ? 'running' : 'completed'} className="size-16 sm:size-20" />
+              ))}
+            </div>
+          </div>
 
-      <form onSubmit={submit} noValidate className="mt-5 rounded-lg border border-line-2">
-        <div className="p-4 sm:p-5">
+      <form onSubmit={submit} noValidate className="relative rounded-lg border border-line-2 bg-white">
+        <div className="p-4 sm:p-6">
           <label htmlFor="url" className="mb-1.5 block font-semibold">
             Merchant website or product address
           </label>
@@ -128,7 +153,7 @@ export function Dashboard() {
               autoComplete="off"
               spellCheck={false}
               placeholder="https://www.shop.com/product"
-              className="h-11 text-base sm:flex-1"
+              className="h-14 px-4 text-base sm:flex-1"
               value={form.url}
               maxLength={2048}
               aria-invalid={Boolean(errors.url)}
@@ -148,18 +173,18 @@ export function Dashboard() {
           </p>
 
           {demo && (
-            <fieldset className="mt-4">
+            <fieldset className="mt-6">
               <legend className="mb-1.5 font-semibold">Example to play back</legend>
               <div className="grid gap-2 sm:grid-cols-3">
                 {SCENARIOS.map((s) => (
                   <label
                     key={s.id}
-                    className="flex cursor-pointer items-start gap-2.5 rounded-md border px-3 py-2 hover:border-ink-3 has-checked:border-accent has-checked:bg-accent-soft"
+                    className="flex cursor-pointer items-start gap-2.5 rounded-md border px-3.5 py-3 hover:border-ink-3 has-checked:border-ink has-checked:bg-canvas"
                   >
                     <input
                       type="radio"
                       name="scenario"
-                      className="mt-1 accent-accent"
+                      className="mt-1 accent-ink"
                       checked={scenario === s.id}
                       onChange={() => setScenario(s.id)}
                     />
@@ -200,13 +225,13 @@ export function Dashboard() {
               aria-expanded={advanced}
               aria-controls="advanced"
               onClick={() => setAdvanced(!advanced)}
-              className="flex w-full items-center gap-2 px-4 py-2.5 font-medium text-ink-2 hover:text-ink sm:px-5"
+              className="flex w-full items-center gap-2 px-4 py-3.5 font-medium text-ink-2 hover:text-ink sm:px-6"
             >
               <ChevronDown aria-hidden className={cn('size-4 transition-transform', !advanced && '-rotate-90')} />
               Advanced settings
             </button>
             {advanced && (
-              <div id="advanced" className="grid gap-x-5 gap-y-4 px-4 pt-1 pb-5 sm:grid-cols-2 sm:px-5">
+              <div id="advanced" className="grid gap-x-5 gap-y-4 px-4 pt-1 pb-5 sm:grid-cols-2 sm:px-6">
                 <Field id="merchant" label="Merchant name" hint="Helps find the right business. Guessed from the address if empty.">
                   <Input id="merchant" value={form.merchant} maxLength={500} onChange={(e) => set('merchant', e.target.value)} />
                 </Field>
@@ -226,7 +251,7 @@ export function Dashboard() {
                   <label className="flex items-start gap-2.5">
                     <input
                       type="checkbox"
-                      className="mt-1 accent-accent"
+                      className="mt-1 accent-ink"
                       checked={form.search}
                       onChange={(e) => set('search', e.target.checked)}
                     />
@@ -261,9 +286,11 @@ export function Dashboard() {
           </div>
         )}
       </form>
+        </div>
+      </div>
 
-      <div className="mt-10">
-        <h2 className="mb-3 text-lg">Recent investigations</h2>
+      <div className="wrap mt-12 max-w-5xl">
+        <h2 className="mb-4 text-xl">Recent investigations</h2>
         <HistoryList
           filters={filters}
           onChange={setFilters}

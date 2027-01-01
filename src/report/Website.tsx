@@ -2,51 +2,34 @@ import type { PolicyFinding, Visit } from '@/api/types'
 import { Empty, Notice, Section, Tag } from '@/components/ui/misc'
 import { hostOf } from '@/lib/format'
 import { COMPARISON_LABEL, explainGap, fieldLabel, handoffLabel, outcomeLabel, scopeLabel } from '@/lib/labels'
+import { TOPICS, topicFor } from '@/lib/topics'
+import { WithContents } from './Contents'
 import { useReport } from './context'
 import { EvidenceRef, EvidenceThumb } from './EvidenceRef'
 import { SourceLink } from './EvidenceViewer'
+import { opposingTerms, Receipts } from './Receipts'
 import { Unavailable } from './Unavailable'
-
-/** Each finding lands in the first topic that claims its field. */
-const TOPICS: { id: string; title: string; fields: string[]; scopes?: string[]; missing: string }[] = [
-  {
-    id: 'returns',
-    title: 'Returns and refunds',
-    fields: ['return_days', 'return_eligibility', 'return_cost', 'returns_excerpt', 'refund_time', 'restocking_fee', 'final_sale', 'returns_denied', 'refunds_denied', 'uncertain_terms', 'exclusion'],
-    missing: 'No return or refund terms were captured.',
-  },
-  {
-    id: 'shipping',
-    title: 'Shipping',
-    fields: ['shipping_time', 'shipping_excerpt', 'fulfillment'],
-    missing: 'No shipping terms were captured.',
-  },
-  {
-    id: 'subscriptions',
-    title: 'Subscriptions and recurring charges',
-    fields: ['renewal', 'recurring_charge', 'cancellation', 'subscription_excerpt'],
-    missing: 'No subscription or renewal terms were captured.',
-  },
-  {
-    id: 'identity',
-    title: 'Merchant identity and contact',
-    fields: ['seller', 'operator', 'support', 'processor', 'marketplace'],
-    missing: 'No seller, operator or contact details were captured.',
-  },
-  { id: 'legal', title: 'Terms and privacy', fields: ['privacy_use', 'privacy_excerpt', 'terms_excerpt'], missing: '' },
-]
 
 export function Website() {
   const { run, result } = useReport()
   const site = result.website
   if (!site) return <Unavailable name="website" />
 
-  const claimed = new Set(TOPICS.flatMap((t) => t.fields))
-  const rest = site.findings.filter((f) => !claimed.has(f.field))
+  const topics = TOPICS.map((t) => ({ ...t, items: site.findings.filter((f) => topicFor(f.field) === t.id) }))
+  const found = topics.filter((t) => t.items.length)
+  const absent = topics.filter((t) => !t.items.length && t.expected)
+  const rest = site.findings.filter((f) => topicFor(f.field) === 'product-details')
   const incomplete = run.progress.website?.state !== 'completed'
 
   return (
-    <div className="grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-9">
+    <WithContents
+      items={[
+        { id: 'compared', label: 'Storefront and checkout' },
+        ...found.map((t) => ({ id: t.id, label: t.title, count: t.items.length })),
+        ...(rest.length ? [{ id: 'product-details', label: 'Product details', count: rest.length }] : []),
+        { id: 'pages', label: 'Pages checked', count: site.visits.length },
+      ]}
+    >
       {(incomplete || site.gaps.length > 0) && (
         <Notice tone="amber" title="The website check is incomplete">
           {site.gaps.length ? (
@@ -57,8 +40,11 @@ export function Website() {
         </Notice>
       )}
 
-      <Section title="Storefront and checkout compared">
-        <div className="grid gap-5 rounded-lg border p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_auto]">
+      <Section id="compared" title="Storefront and checkout compared">
+        {site.comparison.outcome === 'possible-conflict' && opposingTerms(site.findings) && (
+          <div className="mb-4"><Receipts findings={site.findings} /></div>
+        )}
+        <div className="grid gap-5 rounded-lg border p-4 sm:p-6 md:grid-cols-[minmax(0,1fr)_auto]">
           <dl className="grid content-start gap-4 [&_dt]:text-xs [&_dt]:text-ink-3">
             <div>
               <dt>Return terms</dt>
@@ -92,30 +78,27 @@ export function Website() {
         </div>
       </Section>
 
-      {TOPICS.map((topic) => {
-        const items = site.findings.filter((f) => topic.fields.includes(f.field))
-        if (!items.length && !topic.missing) return null
-        return (
-          <Section key={topic.id} id={topic.id} title={topic.title}>
-            {items.length ? (
-              <Findings items={items} />
-            ) : (
-              <Empty title={topic.missing}>The merchant may still publish them on a page that was not checked.</Empty>
-            )}
-          </Section>
-        )
-      })}
+      {found.map(({ id, title, items }) => (
+        <Section key={id} id={id} title={title}><Findings items={items} /></Section>
+      ))}
+
+      {absent.length > 0 && (
+        <Empty title="Nothing captured for these topics">
+          <ul className="mb-2 list-disc pl-5 text-ink">{absent.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+          The merchant may still publish them on a page that was not checked.
+        </Empty>
+      )}
 
       {rest.length > 0 && (
-        <Section title="Product details on the site">
+        <Section id="product-details" title="Product details on the site">
           <Findings items={rest} />
         </Section>
       )}
 
-      <Section title="Pages checked">
+      <Section id="pages" title="Pages checked">
         <VisitTable visits={site.visits} specialist="website" />
       </Section>
-    </div>
+    </WithContents>
   )
 }
 

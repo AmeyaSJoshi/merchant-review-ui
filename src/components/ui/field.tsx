@@ -5,13 +5,13 @@ const control =
   'w-full rounded-md border border-line-2 bg-white px-3 text-ink placeholder:text-ink-3 hover:border-ink-3 aria-invalid:border-red'
 
 export const Input = ({ className, ...props }: ComponentProps<'input'>) => (
-  <input className={cn(control, 'h-9', className)} {...props} />
+  <input className={cn(control, 'h-10', className)} {...props} />
 )
 export const Textarea = ({ className, ...props }: ComponentProps<'textarea'>) => (
   <textarea className={cn(control, 'min-h-18 py-2', className)} {...props} />
 )
 export const Select = ({ className, ...props }: ComponentProps<'select'>) => (
-  <select className={cn(control, 'h-9 pr-2', className)} {...props} />
+  <select className={cn(control, 'h-10 pr-2', className)} {...props} />
 )
 
 export function Field({

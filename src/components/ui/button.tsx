@@ -8,12 +8,12 @@ const button = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-accent text-white hover:bg-accent-dark',
+        primary: 'bg-ink text-white hover:bg-accent',
         secondary: 'border border-line-2 bg-white text-ink hover:bg-canvas',
         ghost: 'text-ink-2 hover:bg-canvas hover:text-ink',
         danger: 'border border-red-line bg-white text-red hover:bg-red-soft',
       },
-      size: { md: 'h-9 px-3.5', sm: 'h-8 px-2.5 text-xs', lg: 'h-11 px-5', icon: 'size-8' },
+      size: { md: 'h-10 px-4', sm: 'h-8 px-3 text-xs', lg: 'h-14 px-6 text-base', icon: 'size-8' },
     },
     defaultVariants: { variant: 'secondary', size: 'md' },
   },

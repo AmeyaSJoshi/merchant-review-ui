@@ -23,7 +23,7 @@ export function Tag({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded border px-1.5 py-px text-xs font-medium [&_svg]:size-3.5',
+        'inline-flex items-center gap-1 rounded-full border px-2 py-px text-xs font-medium [&_svg]:size-3.5',
         TONES[tone],
         className,
       )}
@@ -86,8 +86,8 @@ export function Section({
   className?: string
 }) {
   return (
-    <section id={id} className={cn('min-w-0', className)}>
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+    <section id={id} className={cn('min-w-0 scroll-mt-20 rounded-md', className)}>
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="text-lg">{title}</h2>
         {aside && <div className="text-ink-3">{aside}</div>}
       </div>

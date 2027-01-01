@@ -18,12 +18,12 @@ export function EvidenceTab() {
     <div>
       <div role="group" aria-label="Filter screenshots" className="mb-5 flex flex-wrap gap-1.5">
         {[null, ...kinds].map((k) => (
-          <Button key={k ?? 'all'} size="sm" aria-pressed={kind === k} variant={kind === k ? 'primary' : 'secondary'} onClick={() => setKind(k)}>
+          <Button key={k ?? 'all'} size="sm" className="rounded-full" aria-pressed={kind === k} variant={kind === k ? 'primary' : 'secondary'} onClick={() => setKind(k)}>
             {k ? specialistLabel(k) : 'All'} {entries.filter(([, e]) => !k || e.specialist === k).length}
           </Button>
         ))}
       </div>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-5 gap-y-6">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-6 gap-y-8">
         {entries.filter(([, e]) => !kind || e.specialist === kind).map(([key, entry]) => (
           <li key={key}>
             <EvidenceThumb entryKey={key} className="w-full" />

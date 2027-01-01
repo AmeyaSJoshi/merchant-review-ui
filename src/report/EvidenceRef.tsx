@@ -65,7 +65,7 @@ export function EvidenceThumb({
       type="button"
       onClick={() => open(key, record)}
       aria-label={`View screenshot ${entry.local_id} from ${hostOf(entry.source_url)}`}
-      className={cn('group w-36 self-start rounded-md text-left', className)}
+      className={cn('group w-31 self-start sm:w-36 rounded-md text-left', className)}
     >
       <span className="flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-md border border-line-2 bg-canvas group-hover:border-ink-3">
         {url ? (

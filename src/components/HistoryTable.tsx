@@ -9,10 +9,10 @@ import { Tag } from './ui/misc'
 export function HistoryTable({ items }: { items: HistoryItem[] }) {
   const { mode } = useApi()
   return (
-    <div className="overflow-hidden rounded-md border">
+    <div className="overflow-hidden rounded-lg border">
       <table className="w-full text-left">
         <thead className="border-b bg-canvas text-xs text-ink-2">
-          <tr className="[&>th]:px-3.5 [&>th]:py-2 [&>th]:font-semibold">
+          <tr className="[&>th]:px-4 [&>th]:py-2.5 [&>th]:font-semibold">
             <th scope="col">Merchant</th>
             <th scope="col">Status</th>
             <th scope="col" className="hidden sm:table-cell">Started</th>
@@ -22,11 +22,11 @@ export function HistoryTable({ items }: { items: HistoryItem[] }) {
         </thead>
         <tbody className="divide-y divide-line">
           {items.map((item) => (
-            <tr key={item.run_id} className="relative hover:bg-canvas [&>td]:px-3.5 [&>td]:py-2.5">
+            <tr key={item.run_id} className="relative hover:bg-canvas [&>td]:px-4 [&>td]:py-3.5">
               <td className="min-w-0">
                 <Link
                   to={`/${mode}/investigations/${item.run_id}`}
-                  className="font-semibold break-words after:absolute after:inset-0"
+                  className="text-base font-semibold break-words after:absolute after:inset-0"
                 >
                   {item.merchant_name}
                 </Link>

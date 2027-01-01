@@ -1,17 +1,21 @@
-import { Check, Copy } from 'lucide-react'
+import { ArrowRight, Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import type { ProgressState, Relationship } from '@/api/types'
+import type { Relationship } from '@/api/types'
+import { Inspector, inspectorFor } from '@/components/Inspector'
 import { Status } from '@/components/Status'
 import { Button } from '@/components/ui/button'
 import { Empty, Section, Tag } from '@/components/ui/misc'
 import { citedRecord } from '@/lib/evidence'
 import { formatDate, hostOf, plural } from '@/lib/format'
+import { headline } from '@/lib/headline'
 import { BASIS_LABEL, COMPARISON_LABEL, handoffLabel, specialistLabel } from '@/lib/labels'
 import { missingInformation } from '@/lib/missing'
+import { cn } from '@/lib/utils'
 import { useReport } from './context'
 import { EvidenceRef, EvidenceThumb } from './EvidenceRef'
 import { SourceLink } from './EvidenceViewer'
+import { opposingTerms, Receipts } from './Receipts'
 
 export function Overview() {
   const { run, result } = useReport()
@@ -24,21 +28,26 @@ export function Overview() {
   const missing = missingInformation(run)
   const reviewConflicts = (result.reviews?.records ?? []).filter((r) => r.disagreements?.length)
 
-  return (
-    <div className="grid gap-x-10 gap-y-9 xl:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="grid min-w-0 content-start gap-9">
-        <Section title="Executive summary">
-          <p className="max-w-[72ch] text-base break-words">{result.executive_summary}</p>
-          <Coverage />
-        </Section>
+  // The backend opens its summary with a finding. Show that part larger, word for word.
+  const split = ordered.find((f) => f.explanation && result.executive_summary.startsWith(f.explanation))?.explanation.length ?? 0
 
+  return (
+    <div>
+      <Section title="Executive summary">
+        {split > 0 && <p className="mb-3 max-w-[40ch] font-display text-xl break-words sm:max-w-[52ch]">{result.executive_summary.slice(0, split)}</p>}
+        <p className="max-w-[78ch] text-base break-words text-ink-2">{result.executive_summary.slice(split).trim()}</p>
+      </Section>
+      <Checks />
+    <div className="mt-12 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="grid min-w-0 content-start gap-12">
         <Section title="Contradictions between sources" aside={contradictions.length ? plural(contradictions.length, 'found', 'found') : undefined}>
           <div className="grid gap-4">
             {contradictions.map((f) => <Finding key={f.code} finding={f} />)}
             {unlisted && (
-              <article className="rounded-lg border p-4">
+              <article className="rounded-lg border border-line-2 p-4 sm:p-6">
                 <h3>{COMPARISON_LABEL['possible-conflict']}</h3>
                 <p className="mt-1">{comparison.reason}</p>
+                <div className="mt-4"><Receipts findings={result.website?.findings ?? []} /></div>
                 <div className="mt-3 flex flex-wrap gap-3">
                   {comparison.evidence_ids.map((id) => <EvidenceThumb key={id} specialist="website" id={id} />)}
                 </div>
@@ -72,10 +81,10 @@ export function Overview() {
         </Section>
       </div>
 
-      <aside className="grid min-w-0 content-start gap-8 max-xl:gap-9 md:max-xl:grid-cols-2">
+      <aside className="grid min-w-0 content-start gap-10 md:max-lg:grid-cols-2">
         <Identity />
         <Questions />
-        <Section title="Missing information">
+        <Section id="missing" title="Missing information">
           {missing.length ? (
             <dl className="grid gap-3">
               {missing.map((group) => (
@@ -89,7 +98,7 @@ export function Overview() {
             <p className="text-ink-2">The specialists reported no gaps. The limits below still apply.</p>
           )}
         </Section>
-        <Section title="Limits of this report">
+        <Section id="limits" title="Limits of this report">
           <ul className="grid gap-2 text-ink-2">
             {result.limitations
               .filter((text) => !/^(website|pricing|reviews|seller|images): /.test(text))
@@ -98,31 +107,48 @@ export function Overview() {
         </Section>
       </aside>
     </div>
+    </div>
   )
 }
 
 const TAB: Record<string, string> = { website: 'website', pricing: 'pricing', reviews: 'reviews', seller: 'reviews', images: 'reviews' }
 
-function Coverage() {
+const SOFT = { website: 'bg-website-soft', pricing: 'bg-pricing-soft', reviews: 'bg-reviews-soft' }
+
+/** What each specialist established, and the way in to its section. */
+function Checks() {
   const { run, result } = useReport()
   const count = (key: string) => Object.values(result.evidence).filter((e) => e.specialist === key).length
   return (
-    <div className="mt-5">
-      <h3 className="mb-2">Evidence coverage</h3>
-      <ul className="divide-y divide-line rounded-md border">
-        {Object.entries(run.progress).map(([key, progress]) => (
-          <li key={key} className="grid grid-cols-[1fr_auto] items-center gap-x-4 px-3.5 py-2 sm:grid-cols-[11rem_9rem_1fr]">
-            <Link to={{ pathname: `../${TAB[key] ?? ''}` }} relative="path" className="link font-medium">
-              {specialistLabel(key)}
-            </Link>
-            <Status state={(progress.state ?? 'queued') as ProgressState} />
-            <span className="text-ink-2 max-sm:col-span-2">
-              {count(key) ? plural(count(key), 'screenshot') : 'No screenshots'}
-            </span>
-          </li>
-        ))}
+    <div className="mt-8">
+      <ul className="grid gap-4 md:grid-flow-col md:auto-cols-fr">
+        {Object.entries(run.progress).map(([key, progress]) => {
+          const state = progress.state ?? 'queued'
+          const kind = inspectorFor(key)
+          const { value, note } = headline(run, key)
+          const reported = state === 'completed' || state === 'partial'
+          return (
+            <li key={key} className={cn('group relative flex flex-col rounded-lg p-5', reported ? SOFT[kind] : 'bg-canvas')}>
+              <div className="mb-5 flex items-start justify-between gap-3">
+                <Inspector kind={kind} state={state} className="size-14" />
+                <Status state={state} />
+              </div>
+              <h3>
+                <Link to={{ pathname: `../${TAB[key] ?? 'summary'}` }} relative="path" className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent">
+                  {specialistLabel(key)}
+                </Link>
+              </h3>
+              <p className="mt-1 font-display text-xl font-semibold break-words">{value}</p>
+              <p className="mt-1 break-words text-ink-2">{note}</p>
+              <p className="mt-auto flex items-center justify-between pt-5 text-xs text-ink-2">
+                {count(key) ? plural(count(key), 'screenshot') : 'No screenshots'}
+                <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-1" />
+              </p>
+            </li>
+          )
+        })}
       </ul>
-      <p className="mt-2 text-xs text-ink-3">“Completed” means the check finished. It is not an approval.</p>
+      <p className="mt-3 text-xs text-ink-3">“Completed” means the check finished. It is not an approval.</p>
     </div>
   )
 }
@@ -138,35 +164,18 @@ function Finding({ finding }: { finding: Relationship }) {
           finding.evidence_ids.some((id) => result.evidence[id]?.specialist === 'website' && result.evidence[id].local_id === f.evidence_id),
       )
     : []
-  const sides = (['storefront', 'destination'] as const).map((side) => ({
-    side,
-    items: quoted.filter((f) => f.side === side && ['return_days', 'final_sale', 'returns_denied', 'refunds_denied'].includes(f.field)),
-  }))
   const keys = [...new Set([...finding.evidence_ids, ...(finding.counterevidence ?? [])])]
   const citations = finding.citations ?? []
 
   return (
-    <article className="rounded-lg border p-4 sm:p-5" data-testid={`finding-${finding.code}`}>
+    <article id={`finding-${finding.code}`} className="scroll-mt-20 rounded-lg border border-line-2 p-4 sm:p-6" data-testid={`finding-${finding.code}`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h3 className="text-base">{finding.title}</h3>
+        <h3 className="text-base sm:text-lg">{finding.title}</h3>
         <Tag tone={contradiction ? 'amber' : 'neutral'}>{BASIS_LABEL[finding.basis] ?? finding.basis}</Tag>
       </div>
       <p className="mt-1 max-w-[72ch] break-words">{finding.explanation}</p>
 
-      {sides.every((s) => s.items.length > 0) && (
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {sides.map(({ side, items }) => (
-            <div key={side} className="rounded-md bg-canvas px-3.5 py-3">
-              <p className="mb-1 text-xs font-semibold text-ink-2">{side === 'storefront' ? 'Storefront says' : 'Checkout says'}</p>
-              {items.map((f) => (
-                <p key={f.field + f.evidence_id} className="break-words">
-                  <q>{f.excerpt}</q> <EvidenceRef specialist="website" id={f.evidence_id} className="ml-1 align-middle" />
-                </p>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
+      {opposingTerms(quoted) && <div className="mt-4"><Receipts findings={quoted} /></div>}
 
       {citations.length > 0 && (
         <ul className="mt-3 divide-y divide-line rounded-md bg-canvas px-3.5">
@@ -209,7 +218,7 @@ function Identity() {
     </div>
   )
   return (
-    <Section title="Merchant identity">
+    <Section id="merchant" title="Merchant identity">
       <dl className="grid gap-3">
         {row('Seller named on the site', result.seller ?? <span className="text-ink-2">Not confirmed on the pages checked</span>)}
         {row('Storefront', <SourceLink url={run.request.storefront_url}>{hostOf(run.request.storefront_url) ?? undefined}</SourceLink>)}
@@ -255,6 +264,7 @@ function Questions() {
   if (!result.questions.length) return null
   return (
     <Section
+      id="questions"
       title="Follow-up questions"
       aside={
         <Button

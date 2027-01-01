@@ -24,7 +24,7 @@ It opens in **demo** mode, which needs nothing else.
 
 ## Demo and live
 
-Use the **Demo / Live** switch at the bottom of the sidebar (top right on a phone).
+Use the **Demo / Live** switch at the top right.
 
 | | Demo | Live |
 | --- | --- | --- |
@@ -48,6 +48,14 @@ The two never mix. If a live request fails you see an error, never demo data.
 
 Web search is on by default and sends the merchant name, location and product names to an outside search service.
 Turn it off under **Advanced settings**.
+
+## Find your way around a report
+
+- **Summary** opens with the main finding, then one tile per specialist. Click a tile for the detail.
+- Press **/** or click **Find in report** to search every finding, quote, price, customer account and screenshot.
+- Any label such as `web-03-1` opens the screenshot behind that fact.
+- The three characters show what each specialist is doing. Eyes moving: running. Open: finished. One shut: partial.
+  Grey with both shut: waiting, or nothing came back. They never show an opinion of the merchant.
 
 ## Problems
 

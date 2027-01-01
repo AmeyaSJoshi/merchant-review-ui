@@ -19,7 +19,7 @@ export function Record() {
     urls?.length ? <ul className="grid gap-1">{urls.map((u) => <li key={u}><SourceLink url={u} /></li>)}</ul> : <span className="text-ink-2">None supplied</span>
   const assisted = Boolean(request.competitor_urls?.length || request.review_urls?.length)
   return (
-    <div className="grid max-w-4xl gap-9">
+    <div className="grid max-w-4xl gap-12">
       <Section title="What was submitted">
         <Rows
           rows={[
