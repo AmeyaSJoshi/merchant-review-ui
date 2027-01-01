@@ -305,6 +305,9 @@ function ReportView({ run, tab }: { run: Run; tab?: string }) {
                   {unfinished.map(([key, p]) => `${specialistLabel(key)} (${STATUS_LABEL[p.state ?? 'queued'].toLowerCase()})`).join(', ')}.{' '}
                 </>
               )}
+              {run.progress.website?.state === 'unavailable' && run.progress.website.detail && (
+                <strong className="font-semibold text-ink">{explainGap(run.progress.website.detail)}. </strong>
+              )}
               Treat those parts as unknown, not as clear.
             </Notice>
           </div>

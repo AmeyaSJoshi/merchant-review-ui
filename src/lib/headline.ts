@@ -17,7 +17,7 @@ export function headline(run: Run, key: string): Headline {
 
   if (key === 'website') {
     const site = result?.website
-    if (!site) return unknown(silent)
+    if (!site || (progress?.state === 'unavailable' && !site.findings.length)) return unknown(silent)
     return {
       value: site.comparison.outcome === 'unresolved' ? 'Return terms not compared' : COMPARISON_LABEL[site.comparison.outcome],
       note: handoffLabel(site.handoff),

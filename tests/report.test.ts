@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Run } from '../src/api/types'
 import { matchEntries, reportEntries } from '../src/lib/find'
+import { changeUrl, EMPTY } from '../src/lib/form'
 import { headline } from '../src/lib/headline'
 import { markQuotes } from '../src/lib/mark'
 
@@ -43,4 +44,20 @@ describe('markQuotes', () => {
     expect(parts.map((p) => p.text).join('')).toBe('I never got my refund.')
     expect(parts.filter((p) => p.marked).map((p) => p.text).join('')).toBe('never got my refund')
   })
+})
+
+describe('editing an earlier run', () => {
+  const earlier = { ...EMPTY, url: 'https://www.youtube.com/', merchant: 'Youtube', reviews: 'https://r.example/youtube' }
+  it('drops the old merchant when the site changes', () => {
+    expect(changeUrl(earlier, 'https://www.amazon.com/', earlier)).toEqual({ ...EMPTY, url: 'https://www.amazon.com/' })
+  })
+  it('keeps details on the same site, and anything retyped', () => {
+    expect(changeUrl(earlier, 'https://youtube.com/shop', earlier).merchant).toBe('Youtube')
+    expect(changeUrl({ ...earlier, merchant: 'Amazon' }, 'https://www.amazon.com/', earlier).merchant).toBe('Amazon')
+  })
+})
+
+it('explains a refused site in words', () => {
+  const run = { ...completed, progress: { website: { state: 'unavailable', detail: 'storefront: platform-restricted' } }, result: { ...completed.result, website: { ...completed.result!.website, findings: [] } } } as Run
+  expect(headline(run, 'website')).toEqual({ value: 'Unknown', note: 'Storefront: this site is on the investigation server’s do-not-visit list' })
 })

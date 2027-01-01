@@ -11,40 +11,19 @@ import { Inspector } from '@/components/Inspector'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select, Textarea } from '@/components/ui/field'
 import { Notice } from '@/components/ui/misc'
+import { changeUrl, EMPTY, fromRequest, type Form } from '@/lib/form'
 import { checkUrl, checkUrlList } from '@/lib/url'
 import { cn } from '@/lib/utils'
-
-interface Form {
-  url: string
-  merchant: string
-  location: string
-  type: BusinessType
-  products: string
-  competitors: string
-  reviews: string
-  search: boolean
-}
-const EMPTY: Form = { url: '', merchant: '', location: '', type: 'unknown', products: '', competitors: '', reviews: '', search: true }
-
-const fromRequest = (r: RunRequest): Form => ({
-  url: r.public_entry ?? r.storefront_url,
-  merchant: r.merchant_name,
-  location: r.location ?? '',
-  type: r.business_type ?? 'unknown',
-  products: (r.product_urls ?? []).join('\n'),
-  competitors: (r.competitor_urls ?? []).join('\n'),
-  reviews: (r.review_urls ?? []).join('\n'),
-  search: r.search ?? false,
-})
 
 export function Dashboard() {
   const api = useApi()
   const demo = api.mode === 'demo'
   const navigate = useNavigate()
   const state = useLocation().state as { request?: RunRequest; url?: string } | null
+  const [earlier] = useState(() => (!demo && state?.request ? fromRequest(state.request) : null))
   const [form, setForm] = useState<Form>(() => {
     if (demo) return { ...EMPTY, url: DEMO_URL }
-    if (state?.request) return fromRequest(state.request)
+    if (earlier) return earlier
     return { ...EMPTY, url: state?.url ?? '' }
   })
   const [scenario, setScenario] = useState<Scenario>('completed')
@@ -80,7 +59,7 @@ export function Dashboard() {
   })
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
-    setForm((f) => ({ ...f, [key]: value }))
+    setForm((f) => (key === 'url' ? changeUrl(f, value as string, earlier) : { ...f, [key]: value }))
     setErrors((e) => ({ ...e, [key]: undefined }))
     start.reset()
   }
