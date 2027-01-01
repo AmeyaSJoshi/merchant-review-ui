@@ -106,10 +106,10 @@ export function Dashboard() {
         <div className="wrap max-w-5xl pt-10 sm:pt-14">
           <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-6">
             <div className="pb-2 sm:pb-8">
-              <h1 className="text-2xl sm:text-3xl">Paste a shop, get the receipts</h1>
+              <h1 className="text-2xl sm:text-3xl">Investigate a merchant</h1>
               <p className="mt-3 max-w-[52ch] text-base text-ink-2">
-                Three specialists check the website, compare prices and read customer reviews. Findings link to the
-                screenshots behind them.
+                See what their site says about returns and shipping, what other shops charge, and what customers have
+                written. Most checks take about a minute.
               </p>
             </div>
             <div ref={crew} className="-mb-1.5 flex gap-2 pr-4 sm:pr-8">
