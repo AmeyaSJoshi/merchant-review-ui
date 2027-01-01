@@ -73,8 +73,8 @@ export function PriceChart({ product }: { product: ProductComparison }) {
               />
               {(rows.length <= 8 || row.kind === 'merchant' || active === i) && (
                 <span
-                  className={cn('tabular absolute top-1/2 -translate-y-1/2 rounded bg-white/90 px-1 text-xs font-semibold whitespace-nowrap', row.price > (min + max) / 2 ? 'mr-3 -translate-x-full' : 'ml-3')}
-                  style={{ left: at(row.price) }}
+                  className={cn('tabular absolute top-1/2 -translate-y-1/2 rounded bg-white/90 px-1 text-xs font-semibold whitespace-nowrap', row.kind !== 'merchant' && active !== i && 'max-sm:hidden', row.price > (min + max) / 2 && '-translate-x-full')}
+                  style={{ left: `calc(${at(row.price)} ${row.price > (min + max) / 2 ? '-' : '+'} 10px)` }}
                 >
                   {row.label}
                 </span>

@@ -128,7 +128,7 @@ export function Dashboard() {
               autoComplete="off"
               spellCheck={false}
               placeholder="https://www.shop.com/product"
-              className="h-11 flex-1 text-base"
+              className="h-11 text-base sm:flex-1"
               value={form.url}
               maxLength={2048}
               aria-invalid={Boolean(errors.url)}

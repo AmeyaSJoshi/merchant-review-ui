@@ -46,7 +46,7 @@ export function Website() {
   const incomplete = run.progress.website?.state !== 'completed'
 
   return (
-    <div className="grid max-w-5xl gap-9">
+    <div className="grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-9">
       {(incomplete || site.gaps.length > 0) && (
         <Notice tone="amber" title="The website check is incomplete">
           {site.gaps.length ? (

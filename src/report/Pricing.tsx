@@ -17,7 +17,7 @@ export function Pricing() {
   if (!report) return <Unavailable name="pricing" />
   const incomplete = run.progress.pricing?.state !== 'completed'
   return (
-    <div className="grid max-w-5xl gap-9">
+    <div className="grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-9">
       {(incomplete || report.gaps.length > 0) && (
         <Notice tone="amber" title="The price check is incomplete">
           <ul>
@@ -54,7 +54,7 @@ function Product({ product }: { product: ProductComparison }) {
 
   return (
     <Section title={merchant.product?.name || 'Unidentified product'}>
-      <div className="grid gap-5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
         <div className="-mt-2 flex flex-wrap gap-x-4 gap-y-1 text-ink-2">
           {details(merchant).map(([key, value]) => (
             <span key={key}><span className="text-ink-3">{key === 'sku' || key === 'gtin' || key === 'mpn' ? key.toUpperCase() : key[0].toUpperCase() + key.slice(1)}</span> {value}</span>

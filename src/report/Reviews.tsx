@@ -25,7 +25,7 @@ export function Reviews() {
   const main = result.reviews
   if (!main && !result.seller_reviews && !result.approved_images) return <Unavailable name="reviews" />
   return (
-    <div className="grid max-w-5xl gap-10">
+    <div className="grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-10">
       {main ? (
         <Report report={main} specialist="reviews" state={run.progress.reviews?.state} />
       ) : (
@@ -63,7 +63,7 @@ function Report({ report, specialist, state, nested }: { report: ReviewReport; s
   const Sub = nested ? 'h3' : 'h2'
 
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
       {nothing ? (
         <Notice tone="amber" title="Customer experience is unknown">
           No written customer accounts were verified. This is missing information, not an absence of complaints.
@@ -166,7 +166,7 @@ function Report({ report, specialist, state, nested }: { report: ReviewReport; s
 }
 
 const explainSource = (via: string) =>
-  ({ storefront: 'Storefront', linked: 'Linked review site', search: 'Web search', manual: 'Supplied link', mangrove: 'Mangrove reviews' })[via] ?? humanize(via)
+  ({ storefront: 'Storefront', linked: 'Linked review site', search: 'Web search', manual: 'Supplied link', 'manual-url': 'Supplied link', mangrove: 'Mangrove reviews' })[via] ?? humanize(via)
 
 const dateRange = (range: string[]) => {
   const [from, to] = [range[0], range[range.length - 1]]

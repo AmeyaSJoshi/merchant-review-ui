@@ -143,7 +143,7 @@ function ProgressView({ run, error }: { run: Run; error: unknown }) {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
           <div>
             <h2 className="text-lg">{run.status === 'queued' ? 'Waiting to start' : 'Investigation in progress'}</h2>
-            <p className="tabular text-ink-2">{formatDuration(elapsed)} so far. Most finish within 4 minutes.</p>
+            <p className="tabular text-ink-2">{formatDuration(elapsed)} so far. The server allows about three and a half minutes.</p>
           </div>
           <Button variant="danger" onClick={() => setConfirm(true)} disabled={cancel.isPending}>
             {cancel.isPending ? 'Cancelling' : 'Cancel investigation'}
