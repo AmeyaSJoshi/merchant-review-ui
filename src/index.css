@@ -1,0 +1,104 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/hanken-grotesk';
+
+/*
+ * No green anywhere on purpose. "Completed" means the checks finished, not that the
+ * merchant is fine, so finished states are plain ink. Amber means incomplete or
+ * contradictory, red means failed, and yellow is reserved for marked evidence.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-canvas: #f6f8fa;
+  --color-ink: #17263c;
+  --color-ink-2: #45546a;
+  --color-ink-3: #617086;
+  --color-line: #e2e7ed;
+  --color-line-2: #c9d2dd;
+  --color-accent: #1f55a5;
+  --color-accent-dark: #17438a;
+  --color-accent-soft: #ebf1f9;
+  --color-amber: #875000;
+  --color-amber-line: #ecd3a3;
+  --color-amber-soft: #fdf6e8;
+  --color-red: #a9281f;
+  --color-red-line: #eec4c0;
+  --color-red-soft: #fcf0ef;
+  --color-mark: #ffdf66;
+  --color-mark-soft: #fff6cf;
+
+  --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --text-xs: 0.78125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.45;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 1.25;
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: var(--color-white);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    scrollbar-gutter: stable;
+  }
+  body {
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+  h1, h2, h3, h4 {
+    font-weight: 620;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  button, summary, [role='tab'] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  *, ::before, ::after {
+    border-color: var(--color-line);
+  }
+  ::selection {
+    background: var(--color-mark);
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .link {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+    text-underline-offset: 3px;
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
