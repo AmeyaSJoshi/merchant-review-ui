@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Run } from '../src/api/types'
 import { matchEntries, reportEntries } from '../src/lib/find'
+import { displayName, readableGaps } from '../src/lib/gaps'
+import { keyTerms } from '../src/lib/keyTerms'
+import { explainGap, priceReason } from '../src/lib/labels'
 import { changeUrl, EMPTY } from '../src/lib/form'
 import { headline } from '../src/lib/headline'
 import { markQuotes } from '../src/lib/mark'
@@ -77,4 +80,33 @@ describe('nextStep', () => {
     }
   })
   it('stays quiet when the site was read', () => expect(nextStep(completed)).toBeNull())
+})
+
+describe('real-site wording', () => {
+  it('names pages that were not found in one line and counts repeats', () => {
+    expect(readableGaps(['returns: not found on the pages checked', 'search-lead: captcha', 'about: not found on the pages checked', 'search-lead: captcha'])).toEqual([
+      'Search result: the site asked for a human check (2 times)',
+      'Not found on the pages checked: returns and about',
+    ])
+  })
+  it('leaves no backend codes on screen', () => {
+    expect(explainGap('storefront: login_required')).toBe('Storefront: the site asked for a sign-in')
+    expect(explainGap('Skipped www.amazon.com (platform-restricted).')).toContain('do-not-visit list')
+    expect(explainGap('Item match unresolved: missing-color')).toBe('Item match unresolved: color not stated')
+    expect(priceReason('robots-unavailable')).toContain('rules for automated visitors')
+  })
+  it('restores spacing in a name but never swaps it for another', () => {
+    const named = (said: string) => displayName({ ...completed, request: { ...completed.request, merchant_name: 'Peakdesign' }, result: { ...completed.result, identity_basis: [`Storefront site name: ${said}`] } } as Run)
+    expect(named('Peak Design')).toBe('Peak Design')
+    expect(named('Another Shop')).toBe('Peakdesign')
+  })
+  it('quotes each passage once', () => {
+    const f = (field: string, excerpt: string) => ({ side: 'storefront' as const, scope: 'returns', field, value: excerpt, excerpt, evidence_id: 'web-01' })
+    expect(keyTerms([f('returns_excerpt', 'Hi'), f('return_cost', 'A'), f('return_days', 'A'), f('shipping_time', 'B')]).map((t) => t.field)).toEqual(['return_days', 'shipping_time'])
+  })
+  it('does not read hand-picked praise as an absence of complaints', () => {
+    const reviews = completed.result!.reviews!
+    const run = { ...completed, result: { ...completed.result, reviews: { ...reviews, reviews: { ...reviews.reviews, complaint_count: 0 }, records: reviews.records.map((r) => ({ ...r, kind: 'testimonial' })) } } } as Run
+    expect(headline(run, 'reviews').note).toContain('complaints may be missing')
+  })
 })

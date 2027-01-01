@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Notice, Tag } from '@/components/ui/misc'
 import { formatDateTime, formatDuration } from '@/lib/format'
+import { displayName } from '@/lib/gaps'
 import { explainGap, explainRunError, specialistLabel, STATUS_LABEL } from '@/lib/labels'
 import { nextStep } from '@/lib/next'
 import { cn } from '@/lib/utils'
@@ -88,7 +89,7 @@ function Header({ run }: { run: Run }) {
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-2xl break-words sm:text-[2.5rem]">{run.request.merchant_name}</h1>
+            <h1 className="text-2xl break-words sm:text-[2.5rem]">{displayName(run)}</h1>
             <Status state={run.status} />
             {mode === 'live' && run.request.mode === 'replay' && <Tag tone="mark">Synthetic test</Tag>}
           </div>
@@ -258,6 +259,7 @@ function ReportView({ run, tab }: { run: Run; tab?: string }) {
     const target = document.getElementById(hash.slice(1))
     if (!target) return
     target.closest('details')?.setAttribute('open', '')
+    target.querySelector('details')?.setAttribute('open', '')
     target.scrollIntoView({ block: 'start' })
     target.classList.remove('landed')
     void target.offsetWidth // restarts the animation when the same place is opened twice

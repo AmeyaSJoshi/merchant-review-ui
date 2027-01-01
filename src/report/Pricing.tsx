@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import type { Candidate, Listing, ProductComparison } from '@/api/types'
 import { Empty, Notice, Section, Tag } from '@/components/ui/misc'
 import { formatDateTime, formatDelta, formatMoney, hostOf, plural } from '@/lib/format'
-import { explainGap, priceReason, pricingCoverage } from '@/lib/labels'
+import { readableGaps } from '@/lib/gaps'
+import { priceReason, pricingCoverage } from '@/lib/labels'
 import { groupCandidates, verification, VERIFICATION_LABEL } from '@/lib/prices'
 import { useReport } from './context'
 import { EvidenceRef } from './EvidenceRef'
@@ -21,9 +22,7 @@ export function Pricing() {
       {(incomplete || report.gaps.length > 0) && (
         <Notice tone="amber" title="The price check is incomplete">
           <ul>
-            {[...new Set([run.progress.pricing?.detail, ...report.gaps].filter(Boolean) as string[])].map((gap) => (
-              <li key={gap}>{explainGap(gap)}</li>
-            ))}
+            {readableGaps([...new Set([run.progress.pricing?.detail, ...report.gaps].filter(Boolean) as string[])]).map((gap) => <li key={gap}>{gap}</li>)}
           </ul>
         </Notice>
       )}
@@ -43,7 +42,7 @@ export function Pricing() {
 
 const DETAILS = ['brand', 'model', 'condition', 'color', 'size', 'capacity', 'pack', 'variant', 'region', 'sku', 'gtin', 'mpn']
 const details = (listing: Listing) =>
-  DETAILS.map((key) => [key, listing.product?.[key]] as const).filter(([, v]) => v)
+  DETAILS.map((key) => [key, listing.product?.[key]] as const).filter(([, v]) => v && /[\p{L}\p{N}]/u.test(String(v)))
 
 function Product({ product, id }: { product: ProductComparison; id: string }) {
   const { merchant, metrics } = product
@@ -64,6 +63,7 @@ function Product({ product, id }: { product: ProductComparison; id: string }) {
         <dl className="grid divide-line overflow-hidden rounded-lg border max-sm:divide-y sm:grid-cols-3 sm:divide-x">
           <Figure label="Merchant price" value={price} missing="No verified price">
             {unverifiedMerchant && price ? VERIFICATION_LABEL[verification(merchant)] : merchant.available === false ? 'Out of stock when captured' : merchant.available == null ? 'Availability unknown' : 'In stock when captured'}
+            {merchant.evidence_id && <span className="mt-2 block"><EvidenceRef specialist="pricing" id={merchant.evidence_id} /></span>}
           </Figure>
           <Figure label="Median of comparable sellers" value={formatMoney(metrics.median, merchant.currency)} missing="Not available">
             {metrics.median ? `From ${plural(metrics.sellers, 'seller')}, ${formatMoney(metrics.low, merchant.currency)} to ${formatMoney(metrics.high, merchant.currency)}` : pricingCoverage(product.pricing.reason_codes[0] ?? 'insufficient-evidence')}
@@ -85,12 +85,13 @@ function Product({ product, id }: { product: ProductComparison; id: string }) {
 
         <div>
           <h3 className="mb-2">Price comparison</h3>
-          <Table>
-            <Row listing={merchant} merchant />
-            {groups.accepted.map((c, i) => <Row key={i} listing={c.listing} candidate={c} />)}
-          </Table>
-          {groups.accepted.length === 0 && (
-            <p className="mt-2 text-ink-2">No comparable seller was verified. The merchant’s price is neither high nor low on this evidence.</p>
+          {groups.accepted.length > 0 ? (
+            <Table>
+              <Row listing={merchant} merchant />
+              {groups.accepted.map((c, i) => <Row key={i} listing={c.listing} candidate={c} />)}
+            </Table>
+          ) : (
+            <p className="text-ink-2">No comparable seller was verified. The merchant’s price is neither high nor low on this evidence.</p>
           )}
           <p className="mt-2 text-xs text-ink-3">Advertised item prices. Shipping and taxes are excluded unless shown.</p>
         </div>

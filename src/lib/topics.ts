@@ -19,6 +19,7 @@ export const TOPICS: { id: string; title: string; fields: string[]; expected: bo
     fields: ['seller', 'operator', 'support', 'processor', 'marketplace'],
     expected: true,
   },
+  { id: 'about', title: 'About the merchant', fields: ['about_excerpt', 'organization_excerpt', 'contact_excerpt'], expected: false },
   { id: 'legal', title: 'Terms and privacy', fields: ['privacy_use', 'privacy_excerpt', 'terms_excerpt'], expected: false },
 ]
 export const topicFor = (field: string) => TOPICS.find((t) => t.fields.includes(field))?.id ?? 'product-details'

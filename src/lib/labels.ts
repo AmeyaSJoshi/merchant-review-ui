@@ -63,6 +63,9 @@ export const fieldLabel = lookup({
   privacy_use: 'Data use',
   privacy_excerpt: 'Privacy text',
   terms_excerpt: 'Terms text',
+  about_excerpt: 'About text',
+  organization_excerpt: 'About the business',
+  contact_excerpt: 'Contact text',
   sku: 'SKU',
   upc: 'UPC',
   gtin: 'GTIN',
@@ -100,7 +103,7 @@ export const COMPARISON_LABEL = {
 } as const
 
 /** Why an offer was compared, held back or excluded. */
-export const priceReason = lookup({
+const PRICE_REASONS: Record<string, string> = {
   'listed-price': 'Merchant’s listed price',
   'matching-brand-model': 'Same brand and model',
   'matching-brand-mpn': 'Same brand and part number',
@@ -134,7 +137,9 @@ export const priceReason = lookup({
   'access-denied': 'The site denied access',
   'transport-error': 'The page could not be loaded',
   'http-error': 'The page returned an error',
-})
+}
+/** Page problems reach price reasons too, so those fall through to the page wording. */
+export const priceReason = (code: string) => (code in PRICE_REASONS ? PRICE_REASONS[code] : outcomeLabel(code))
 
 export const pricingCoverage = lookup({
   'independent-sample': 'Compared with independent sellers',
@@ -208,6 +213,21 @@ export const outcomeLabel = lookup({
   captcha: 'The site asked for a human check',
   'rate-limited': 'The site limited how often it can be visited',
   'access-denied': 'Access denied by the site',
+  access_denied: 'Access denied by the site',
+  login_required: 'The site asked for a sign-in',
+  'pending-or-challenge': 'The site asked for a browser check',
+  'response-too-large': 'The page is too large for the investigation server to read',
+  'excerpt-limit': 'Long page, so only part of it was quoted',
+  'terms-out-of-scope': 'The site keeps its terms on another site, so access could not be confirmed',
+  'schedule-restricted': 'The site limits when it can be visited',
+  'request-budget': 'The visit limit for one investigation was reached',
+  'document-budget': 'The page limit for one investigation was reached',
+  'host-budget': 'The limit on different sites was reached',
+  'image-budget': 'The screenshot limit was reached',
+  'unsafe-link': 'Link refused for safety',
+  'no-visible-offer': 'No price visible on the page',
+  'no-results': 'Nothing listed for this merchant',
+  blank: 'Page came up blank',
   'http-error': 'Page returned an error',
   'transport-error': 'Page could not be loaded',
   'render-error': 'Page could not be displayed',
@@ -228,7 +248,9 @@ export const outcomeLabel = lookup({
 
 const SOURCES: Record<string, string> = {
   storefront: 'Storefront',
-  linked: 'Linked review site',
+  linked: 'Linked page',
+  'search-lead': 'Search result',
+  subscription: 'Subscription page',
   search: 'Search',
   mangrove: 'Mangrove reviews',
   product: 'Product page',
@@ -246,7 +268,7 @@ const SOURCES: Record<string, string> = {
  * Codes are translated, sentences are left exactly as written.
  */
 export function explainGap(text: string) {
-  const match = /^([a-z][a-z -]*): ([a-z]+(?:-[a-z]+)*)$/.exec(text)
+  const match = /^([a-z][a-z -]*): ([a-z]+(?:[-_][a-z]+)*)$/.exec(text)
   if (match) {
     const source = SOURCES[match[1]] ?? humanize(match[1])
     const reason = outcomeLabel(match[2])
@@ -254,9 +276,10 @@ export function explainGap(text: string) {
   }
   const sentence = /^([a-z]+): (.+)$/.exec(text)
   if (sentence && SOURCES[sentence[1]]) return `${SOURCES[sentence[1]]}: ${sentence[2]}`
-  return text.replace(/\b[a-z]+(?:-[a-z]+)+\b/g, (code) =>
-    code in KNOWN_INLINE ? KNOWN_INLINE[code] : code,
-  )
+  return text
+    .replace(/ \(([a-z]+(?:-[a-z]+)+)\)/g, (_, code: string) => `: ${outcomeLabel(code).replace(/^./, (c) => c.toLowerCase())}`)
+    .replace(/\bmissing-([a-z]+)$/, '$1 not stated')
+    .replace(/\b[a-z]+(?:-[a-z]+)+\b/g, (code) => KNOWN_INLINE[code] ?? code)
 }
 const KNOWN_INLINE: Record<string, string> = {
   'provider-unavailable': 'provider unavailable',

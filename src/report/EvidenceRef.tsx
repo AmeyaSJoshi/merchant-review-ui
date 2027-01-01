@@ -4,6 +4,7 @@ import { describeError } from '@/api/client'
 import { useEvidenceImage } from '@/api/queries'
 import type { Specialist } from '@/api/types'
 import { hostOf } from '@/lib/format'
+import { scopeLabel } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 import { useReport } from './context'
 
@@ -55,8 +56,9 @@ export function EvidenceThumb({
   caption = true,
   ...target
 }: Target & { record?: number; className?: string; caption?: boolean }) {
-  const { open, run } = useReport()
+  const { open, run, result } = useReport()
   const { key, entry } = useTarget(target)
+  const visit = entry?.specialist === 'website' ? result.website?.visits.find((v) => v.evidence_ids?.includes(entry.local_id)) : undefined
   const image = useEvidenceImage(run.run_id, key, entry?.sha256)
   const url = useObjectUrl(image.data)
   if (!key || !entry) return null
@@ -80,7 +82,7 @@ export function EvidenceThumb({
       </span>
       {caption && (
         <span className="mt-1 block text-xs">
-          <span className="block font-medium text-ink">{entry.local_id}</span>
+          <span className="block font-medium text-ink">{visit ? `${scopeLabel(visit.purpose)}, ` : ''}{entry.local_id}</span>
           <span className="block truncate text-ink-3">{hostOf(entry.final_url ?? entry.source_url)}</span>
         </span>
       )}

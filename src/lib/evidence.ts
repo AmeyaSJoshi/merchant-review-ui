@@ -1,5 +1,5 @@
 import type { Result, ReviewRecord, ReviewReport, Run, Specialist } from '@/api/types'
-import { categoryLabel, fieldLabel, scopeLabel } from './labels'
+import { categoryLabel, fieldLabel, reviewGroup, scopeLabel } from './labels'
 
 /**
  * Specialists cite evidence by local ID. The run-level library is keyed by the full
@@ -94,4 +94,10 @@ export function citedRecord(
       (r.status ?? 'included') === 'included',
   )
   return index < 0 ? null : { record: records[index], index }
+}
+
+/** Every counted account came from the merchant's own pages. */
+export function onlyMerchantChosen(report: ReviewReport) {
+  const counted = report.records.filter((r) => (r.status ?? 'included') === 'included')
+  return counted.length > 0 && counted.every((r) => reviewGroup(r.kind) === 'merchant')
 }

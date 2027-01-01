@@ -5,7 +5,9 @@ import type { ReviewRecord, ReviewReport, Specialist } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { Empty, Notice, Section, Tag } from '@/components/ui/misc'
 import { formatDate, hostOf, plural } from '@/lib/format'
-import { categoryLabel, explainGap, humanize, kindLabel, NOT_COMPLAINTS, outcomeLabel, RESOLUTION_LABEL, reviewGroup, type ReviewGroup } from '@/lib/labels'
+import { onlyMerchantChosen } from '@/lib/evidence'
+import { readableGaps, uncodedGaps } from '@/lib/gaps'
+import { categoryLabel, humanize, kindLabel, NOT_COMPLAINTS, outcomeLabel, RESOLUTION_LABEL, reviewGroup, type ReviewGroup } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 import { Marked } from './Marked'
 import { useReport } from './context'
@@ -50,6 +52,7 @@ export function Reviews() {
 }
 
 function Report({ report, specialist, state, nested }: { report: ReviewReport; specialist: Specialist; state?: string; nested?: boolean }) {
+  const { run } = useReport()
   const [category, setCategory] = useState<string | null>(null)
   // A link to one account must not land on a filtered list.
   const { hash } = useLocation()
@@ -62,6 +65,8 @@ function Report({ report, specialist, state, nested }: { report: ReviewReport; s
   const matches = ({ record }: Indexed) => !category || record.findings?.some((f) => f.category === category)
   const { written_count, complaint_count } = report.reviews
   const nothing = included.length === 0
+  // Praise a merchant picked for its own site cannot show that nobody complained.
+  const chosen = onlyMerchantChosen(report)
   const incidents = included.flatMap(({ record }) => record.incidents ?? [])
   const remedies = included.filter(({ record }) => record.findings?.some((f) => f.category === 'resolution'))
   const outcome = (s: string) => incidents.filter((i) => i.status === s).length
@@ -73,7 +78,7 @@ function Report({ report, specialist, state, nested }: { report: ReviewReport; s
         <Notice tone="amber" title="Customer experience is unknown">
           No written customer accounts were verified. This is missing information, not an absence of complaints.
           <ul className="mt-2">
-            {report.gaps.map((gap) => <li key={gap}>{explainGap(gap)}</li>)}
+            {readableGaps(report.attempts.length ? uncodedGaps(report.gaps) : report.gaps).map((gap) => <li key={gap}>{gap}</li>)}
           </ul>
         </Notice>
       ) : (
@@ -82,7 +87,8 @@ function Report({ report, specialist, state, nested }: { report: ReviewReport; s
             <Count label="Written accounts read" value={written_count} note={report.summary.date_range.length ? dateRange(report.summary.date_range) : 'Undated'} />
             <Count
               label="Accounts with a complaint"
-              value={complaint_count}
+              value={chosen && complaint_count === 0 ? null : complaint_count}
+              unknown={chosen ? 'The merchant published all of these and may leave complaints out.' : undefined}
               note={complaint_count === 0 ? 'None found in this small sample. Others may exist.' : 'Unverified customer statements'}
             />
             <div className="bg-white px-5 py-4">
@@ -151,8 +157,8 @@ function Report({ report, specialist, state, nested }: { report: ReviewReport; s
           <ul className="divide-y divide-line rounded-md border">
             {report.attempts.map((attempt, i) => (
               <li key={i} className="grid gap-x-4 px-3.5 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)]">
-                <span className="font-medium">{explainSource(attempt.via)}</span>
-                <span>{attempt.url ? <SourceLink url={attempt.url} /> : <span className="text-ink-3">No page</span>}</span>
+                <span className="font-medium">{attempt.via === 'linked' && hostOf(attempt.url) === hostOf(run.request.storefront_url) ? 'Page on the merchant’s site' : explainSource(attempt.via)}</span>
+                <span>{attempt.via === 'mangrove' ? <span className="text-ink-3">Searched by merchant address</span> : attempt.url ? <SourceLink url={attempt.url} /> : <span className="text-ink-3">No page</span>}</span>
                 <span className="text-ink-2">
                   {outcomeLabel(attempt.status ?? 'unknown')}
                   {attempt.kind && attempt.kind !== 'unknown' && <span className="block text-xs text-ink-3">{kindLabel(attempt.kind)}</span>}
@@ -171,20 +177,20 @@ function Report({ report, specialist, state, nested }: { report: ReviewReport; s
 }
 
 const explainSource = (via: string) =>
-  ({ storefront: 'Storefront', linked: 'Linked review site', search: 'Web search', manual: 'Supplied link', 'manual-url': 'Supplied link', mangrove: 'Mangrove reviews' })[via] ?? humanize(via)
+  ({ storefront: 'Storefront', linked: 'Linked review site', search: 'Web search', 'web-search': 'Web search', 'search-lead': 'Search result', manual: 'Supplied link', 'manual-url': 'Supplied link', mangrove: 'Mangrove reviews' })[via] ?? humanize(via)
 
 const dateRange = (range: string[]) => {
   const [from, to] = [range[0], range[range.length - 1]]
   return from === to ? `Dated ${formatDate(from)}` : `Dated ${formatDate(from)} to ${formatDate(to)}`
 }
 
-function Count({ label, value, note }: { label: string; value: number | null; note: string }) {
+function Count({ label, value, note, unknown = 'Unknown, not zero' }: { label: string; value: number | null; note: string; unknown?: string }) {
   return (
     <div className="bg-white px-5 py-4">
       <dt className="text-ink-2">{label}</dt>
       <dd>
         <span className={value === null ? 'my-1 block py-1 font-display text-xl text-ink-2' : 'tabular my-1 block font-display text-2xl font-semibold'}>{value ?? 'Not established'}</span>
-        <span className="text-xs text-ink-2">{value === null ? 'Unknown, not zero' : note}</span>
+        <span className="text-xs text-ink-2">{value === null ? unknown : note}</span>
       </dd>
     </div>
   )
@@ -228,7 +234,7 @@ function Categories({ report, selected, onSelect, heading: Heading }: { report: 
       <div className="grid gap-6 rounded-lg border p-3 sm:p-4 md:grid-cols-2">
         <div>
           <h4 className="mb-1 px-2 text-ink-2">Complaints</h4>
-          {complaints.length ? bars(complaints, 'bg-ink-2') : <p className="px-2 text-ink-2">None identified in this sample.</p>}
+          {complaints.length ? bars(complaints, 'bg-ink-2') : <p className="px-2 text-ink-2">{onlyMerchantChosen(report) ? 'None in what the merchant chose to publish.' : 'None identified in this sample.'}</p>}
         </div>
         <div>
           <h4 className="mb-1 px-2 text-ink-2">Positive and resolved</h4>

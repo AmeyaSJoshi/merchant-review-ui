@@ -68,7 +68,7 @@ describe('demo playback', () => {
 describe('missing information', () => {
   it('reports the blocked review check as unknown', () => {
     const reviews = missingInformation(partial).find((g) => g.key === 'reviews')!
-    expect(reviews.items).toContain('Linked review site: access denied by the site')
+    expect(reviews.items).toContain('Linked page: access denied by the site')
     expect(partial.result!.reviews!.reviews.complaint_count).toBeNull()
   })
   it('never returns an empty group', () => {

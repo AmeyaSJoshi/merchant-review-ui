@@ -9,7 +9,8 @@ import { Empty, Section, Tag } from '@/components/ui/misc'
 import { citedRecord } from '@/lib/evidence'
 import { formatDate, hostOf, plural } from '@/lib/format'
 import { headline } from '@/lib/headline'
-import { BASIS_LABEL, COMPARISON_LABEL, handoffLabel, specialistLabel } from '@/lib/labels'
+import { keyTerms } from '@/lib/keyTerms'
+import { BASIS_LABEL, COMPARISON_LABEL, fieldLabel, handoffLabel, scopeLabel, specialistLabel } from '@/lib/labels'
 import { missingInformation } from '@/lib/missing'
 import { cn } from '@/lib/utils'
 import { useReport } from './context'
@@ -31,15 +32,54 @@ export function Overview() {
   // The backend opens its summary with a finding. Show that part larger, word for word.
   const split = ordered.find((f) => f.explanation && result.executive_summary.startsWith(f.explanation))?.explanation.length ?? 0
 
+  // With nothing to compare, the gaps are the main content rather than a side note.
+  const bare = ordered.length === 0 && !unlisted && reviewConflicts.length === 0
+  const gaps = (
+    <>
+        <Section id="missing" title="Missing information">
+          {missing.length ? (
+            <dl className="grid gap-3">
+              {missing.map((group) => (
+                <div key={group.key}>
+                  <dt className="font-semibold">{group.label}</dt>
+                  {group.items.map((item) => <dd key={item} className="mt-0.5 break-words text-ink-2">{item}</dd>)}
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="text-ink-2">The specialists reported no gaps. The limits below still apply.</p>
+          )}
+        </Section>
+        <Section id="limits" title="Limits of this report">
+          <ul className="grid gap-2 text-ink-2">
+            {result.limitations
+              .filter((text) => !/^(website|pricing|reviews|seller|images): /.test(text))
+              .map((text) => <li key={text} className="break-words">{text}</li>)}
+          </ul>
+        </Section>
+    </>
+  )
+
   return (
     <div>
       <Section title="Executive summary">
         {split > 0 && <p className="mb-3 max-w-[40ch] font-display text-xl break-words sm:max-w-[52ch]">{result.executive_summary.slice(0, split)}</p>}
-        <p className="max-w-[78ch] text-base break-words text-ink-2">{result.executive_summary.slice(split).trim()}</p>
+        <p className="max-w-[78ch] text-base break-words text-ink-2"><Cited text={result.executive_summary.slice(split).trim()} /></p>
       </Section>
       <Checks />
     <div className="mt-12 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="grid min-w-0 content-start gap-12">
+        <KeyTerms />
+        {bare ? (
+          <Section title="Findings across sources">
+            <Empty title="No contradiction or other finding was established">
+              {comparison?.outcome === 'consistent'
+                ? 'The return terms on the storefront and at checkout agree for the item compared. Other terms were not compared.'
+                : 'There was not enough evidence to compare the sources. A problem may still exist.'}
+            </Empty>
+          </Section>
+        ) : (
+          <>
         <Section title="Contradictions between sources" aside={contradictions.length ? plural(contradictions.length, 'found', 'found') : undefined}>
           <div className="grid gap-4">
             {contradictions.map((f) => <Finding key={f.code} finding={f} />)}
@@ -79,32 +119,15 @@ export function Overview() {
             </Empty>
           )}
         </Section>
+          </>
+        )}
+        {bare && gaps}
       </div>
 
       <aside className="grid min-w-0 content-start gap-10 md:max-lg:grid-cols-2">
         <Identity />
         <Questions />
-        <Section id="missing" title="Missing information">
-          {missing.length ? (
-            <dl className="grid gap-3">
-              {missing.map((group) => (
-                <div key={group.key}>
-                  <dt className="font-semibold">{group.label}</dt>
-                  {group.items.map((item) => <dd key={item} className="mt-0.5 break-words text-ink-2">{item}</dd>)}
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className="text-ink-2">The specialists reported no gaps. The limits below still apply.</p>
-          )}
-        </Section>
-        <Section id="limits" title="Limits of this report">
-          <ul className="grid gap-2 text-ink-2">
-            {result.limitations
-              .filter((text) => !/^(website|pricing|reviews|seller|images): /.test(text))
-              .map((text) => <li key={text} className="break-words">{text}</li>)}
-          </ul>
-        </Section>
+        {!bare && gaps}
       </aside>
     </div>
     </div>
@@ -289,4 +312,39 @@ function Questions() {
       </ul>
     </Section>
   )
+}
+
+/** The merchant's own words on the subjects analysts ask about first. */
+function KeyTerms() {
+  const { result } = useReport()
+  const terms = keyTerms(result.website?.findings ?? [])
+  if (!terms.length || result.relationships.length) return null
+  return (
+    <Section title="What the merchant’s site says" aside={<Link className="link" to={{ pathname: '../website' }} relative="path">All passages</Link>}>
+      <ul className="divide-y divide-line rounded-md border">
+        {terms.map((f) => (
+          <li key={f.field} className="grid items-start gap-x-4 gap-y-1 px-3.5 py-2.5 sm:grid-cols-[9rem_minmax(0,1fr)_auto]">
+            <span className="font-semibold">{fieldLabel(f.field)}</span>
+            <span className="min-w-0 break-words">
+              <q className="line-clamp-4">{f.excerpt}</q>
+              <span className="block text-xs text-ink-3">{scopeLabel(f.scope)}</span>
+            </span>
+            <span><EvidenceRef specialist="website" id={f.evidence_id} /></span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  )
+}
+
+const PREFIX: Record<string, 'website' | 'pricing'> = { web: 'website', price: 'pricing' }
+
+/** The summary word for word, with IDs such as [web-03-1] opening their screenshot. */
+function Cited({ text }: { text: string }) {
+  const { keyFor } = useReport()
+  return text.split(/(\[(?:web|price)-[\d-]+\])/).map((part, i) => {
+    const id = i % 2 ? part.slice(1, -1) : ''
+    const specialist = PREFIX[id.split('-')[0]]
+    return specialist && keyFor(specialist, id) ? <EvidenceRef key={i} specialist={specialist} id={id} className="align-middle" /> : part
+  })
 }

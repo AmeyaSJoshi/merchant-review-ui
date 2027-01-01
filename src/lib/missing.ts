@@ -1,5 +1,6 @@
 import type { Run } from '@/api/types'
-import { explainGap, specialistLabel } from './labels'
+import { readableGaps } from './gaps'
+import { specialistLabel } from './labels'
 
 export interface MissingGroup {
   key: string
@@ -22,8 +23,8 @@ export function missingInformation(run: Run): MissingGroup[] {
     const report = reports[key]
     const progress = run.progress[key]
     const items = new Set<string>()
-    if (progress?.detail) items.add(explainGap(progress.detail))
-    for (const gap of report?.gaps ?? []) items.add(explainGap(gap))
+    const gaps = report?.gaps ?? []
+    for (const line of readableGaps(progress?.detail && !gaps.includes(progress.detail) ? [progress.detail, ...gaps] : gaps)) items.add(line)
     if (key === 'pricing') {
       for (const product of report ? (result?.pricing?.products ?? []) : []) {
         const name = product.merchant.product?.name || 'the item'
