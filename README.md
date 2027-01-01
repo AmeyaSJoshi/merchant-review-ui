@@ -54,6 +54,8 @@ Turn it off under **Advanced settings**.
 - **Summary** opens with the main finding, then one tile per specialist. Click a tile for the detail.
 - Press **/** or click **Find in report** to search every finding, quote, price, customer account and screenshot.
 - Any label such as `web-03-1` opens the screenshot behind that fact.
+- A merchant's name comes from its address, such as `gouletpens.com`. The dashboard restores the spaces only when the
+  site's own text shows them. If the site could not be read, type the name under **Advanced settings**.
 - The three characters show what each specialist is doing. Eyes moving: running. Open: finished. One shut: partial.
   Grey with both shut: waiting, or nothing came back. They never show an opinion of the merchant.
 

@@ -1,10 +1,13 @@
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { useApi } from '@/api/context'
+import { useMerchantName } from '@/api/queries'
 import type { HistoryItem } from '@/api/types'
 import { formatDateTime } from '@/lib/format'
 import { Status } from './Status'
 import { Tag } from './ui/misc'
+
+const MerchantName = ({ item }: { item: HistoryItem }) => useMerchantName(item)
 
 export function HistoryTable({ items }: { items: HistoryItem[] }) {
   const { mode } = useApi()
@@ -28,7 +31,7 @@ export function HistoryTable({ items }: { items: HistoryItem[] }) {
                   to={`/${mode}/investigations/${item.run_id}`}
                   className="text-base font-semibold break-words after:absolute after:inset-0"
                 >
-                  {item.merchant_name}
+                  <MerchantName item={item} />
                 </Link>
                 {item.mode === 'replay' && mode === 'live' && (
                   <Tag tone="mark" className="ml-2">Synthetic test</Tag>

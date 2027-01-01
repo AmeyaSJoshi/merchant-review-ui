@@ -1,4 +1,3 @@
-import type { Run } from '@/api/types'
 import { explainGap } from './labels'
 
 const ABSENT = /^([a-z]+): not found on the pages checked$/
@@ -23,11 +22,3 @@ export function readableGaps(gaps: string[]): string[] {
 }
 
 export const uncodedGaps = (gaps: string[]) => gaps.filter((gap) => !CODED.test(gap))
-
-/** The name the site gives itself, but only when it is the same name with its spacing intact. */
-export function displayName(run: Run) {
-  const name = run.request.merchant_name
-  const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
-  const said = run.result?.identity_basis.map((b) => /^Storefront site name: (.+)$/.exec(b)?.[1]).find(Boolean)
-  return said && plain(said) === plain(name) ? said : name
-}

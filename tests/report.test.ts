@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Run } from '../src/api/types'
 import { matchEntries, reportEntries } from '../src/lib/find'
-import { displayName, readableGaps } from '../src/lib/gaps'
+import { readableGaps } from '../src/lib/gaps'
 import { keyTerms } from '../src/lib/keyTerms'
 import { explainGap, priceReason } from '../src/lib/labels'
 import { changeUrl, EMPTY } from '../src/lib/form'
 import { headline } from '../src/lib/headline'
 import { markQuotes } from '../src/lib/mark'
+import { displayName } from '../src/lib/name'
 import { nextStep } from '../src/lib/next'
 
 const load = (name: string): Run => JSON.parse(readFileSync(`public/demo-data/${name}/run.json`, 'utf8'))
@@ -99,6 +100,15 @@ describe('real-site wording', () => {
     const named = (said: string) => displayName({ ...completed, request: { ...completed.request, merchant_name: 'Peakdesign' }, result: { ...completed.result, identity_basis: [`Storefront site name: ${said}`] } } as Run)
     expect(named('Peak Design')).toBe('Peak Design')
     expect(named('Another Shop')).toBe('Peakdesign')
+  })
+  it('finds the spacing in the site text when the site gives no name', () => {
+    const named = (merchant_name: string, excerpt: string, side = 'storefront') => displayName({ ...completed, request: { ...completed.request, merchant_name }, result: { ...completed.result, identity_basis: [], website: { ...completed.result!.website, findings: [{ side, scope: 'about', field: 'organization_excerpt', value: excerpt, excerpt, evidence_id: 'web-01' }] } } } as Run)
+    expect(named('Gouletpens', "Welcome to Goulet PensTM! We're glad")).toBe('Goulet Pens')
+    expect(named('Gouletpens', 'The Goulet Pen Company')).toBe('Gouletpens')
+    expect(named('Gouletpens', 'we sell goulet pens')).toBe('Gouletpens')
+    expect(named('Gouletpens', 'Goulet. Pens are returnable')).toBe('Gouletpens')
+    expect(named('Gouletpens', 'Goulet Pens', 'destination')).toBe('Gouletpens')
+    expect(named('Keychron', '')).toBe('Keychron')
   })
   it('quotes each passage once', () => {
     const f = (field: string, excerpt: string) => ({ side: 'storefront' as const, scope: 'returns', field, value: excerpt, excerpt, evidence_id: 'web-01' })

@@ -36,7 +36,13 @@ export function HistoryList({
 
   const query = useInfiniteQuery({
     queryKey: [api.mode, 'history', filters, pageSize],
-    queryFn: ({ pageParam }) => api.list({ ...filters, limit: pageSize, offset: pageParam }),
+    queryFn: async ({ pageParam }) => {
+      const page = await api.list({ ...filters, limit: pageSize, offset: pageParam })
+      // A name shown as "Peak Design" may be stored as "Peakdesign".
+      const joined = filters.merchant?.replace(/\s+/g, '')
+      if (page.items.length || !joined || joined === filters.merchant) return page
+      return api.list({ ...filters, merchant: joined, limit: pageSize, offset: pageParam })
+    },
     initialPageParam: 0,
     getNextPageParam: (page) => page.next_offset ?? undefined,
     placeholderData: keepPreviousData,

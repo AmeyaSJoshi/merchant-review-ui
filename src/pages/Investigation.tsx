@@ -12,8 +12,8 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Notice, Tag } from '@/components/ui/misc'
 import { formatDateTime, formatDuration } from '@/lib/format'
-import { displayName } from '@/lib/gaps'
 import { explainGap, explainRunError, specialistLabel, STATUS_LABEL } from '@/lib/labels'
+import { displayName } from '@/lib/name'
 import { nextStep } from '@/lib/next'
 import { cn } from '@/lib/utils'
 import { ReportProvider } from '@/report/context'
@@ -47,7 +47,7 @@ export function Investigation() {
     if (finished) client.invalidateQueries({ queryKey: [api.mode, 'history'] })
   }, [finished, api.mode, client])
   useEffect(() => {
-    document.title = run ? `${run.request.merchant_name} | Credio` : 'Credio Merchant Investigations'
+    document.title = run ? `${displayName(run)} | Credio` : 'Credio Merchant Investigations'
     return () => { document.title = 'Credio Merchant Investigations' }
   }, [run])
 
